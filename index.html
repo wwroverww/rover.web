@@ -760,18 +760,19 @@ async function usersV() {
         var em = btn.getAttribute('data-ud');
         await sbClient.from('employees').delete().eq('email', em).eq('owner_id', me.ownerId);
         lg('لابردنی کارمەند', em);
-        document.getElementById('rcf').onsubmit = async function(e){
-    e.preventDefault();
-    D.returnCodeHash = await hashPin(e.target.rcode.value);
-    lg('گۆڕینی کۆدی گەڕانەوەی POS', 'پارێزراو');
-    save();
-    e.target.reset();
-    document.getElementById('rc-status').textContent = '🔒 کۆدی گەڕانەوە نوێ کرایەوە و پارێزراوە.';
-  };
-  refreshList();
+        refreshList();
       };
     });
   }
+
+  document.getElementById('rcf').onsubmit = async function(e){
+    e.preventDefault();
+    D.returnCodeHash = await hashPin(e.target.rcode.value);
+    lg('گۆڕینی کۆدی گەڕانەوەی POS', 'پارێزراو');
+    await save();
+    e.target.reset();
+    document.getElementById('rc-status').textContent = '🔒 کۆدی گەڕانەوە نوێ کرایەوە و پارێزراوە.';
+  };
 
   document.getElementById('uf').onsubmit = async function(e){
     e.preventDefault();
@@ -779,12 +780,16 @@ async function usersV() {
     var em = e.target.email.value.trim().toLowerCase();
     var nm = e.target.name.value.trim();
     var rl = e.target.role.value;
-    await sbClient.from('employees').upsert({
+    var res = await sbClient.from('employees').upsert({
       email: em,
       owner_id: me.ownerId,
       full_name: nm,
       role: rl
     }, { onConflict: 'email' });
+    if (res && res.error) {
+      document.getElementById('u-list').innerHTML = '<div class="err">' + esc(res.error.message) + '</div>';
+      return;
+    }
     lg('زیادکردنی کارمەند', nm + ' (' + rl + ')');
     e.target.reset();
     refreshList();
