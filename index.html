@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ROVER.Web — Supabase</title>
+<title>ROVER-Cafee</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -136,9 +136,9 @@ function setTheme(m) {
 }
 function themeBarHTML() {
   return '<div class="tbar" role="group">'
-    + '<button type="button" data-th="light" class="' + (CUR_THEME === 'light' ? 'on' : '') + '">☀️ ڕووناک</button>'
-    + '<button type="button" data-th="dark" class="' + (CUR_THEME === 'dark' ? 'on' : '') + '">🌙 تاریک</button>'
-    + '<button type="button" data-th="eye" class="' + (CUR_THEME === 'eye' ? 'on' : '') + '">👁️ ئاسوودەیی چاو</button>'
+    + '<button type="button" data-th="light" class="' + (CUR_THEME === 'light' ? 'on' : '') + '">ڕووناک</button>'
+    + '<button type="button" data-th="dark" class="' + (CUR_THEME === 'dark' ? 'on' : '') + '"> تاریک</button>'
+    + '<button type="button" data-th="eye" class="' + (CUR_THEME === 'eye' ? 'on' : '') + '"> ئاسوودەی چاو</button>'
     + '</div>';
 }
 setTheme(CUR_THEME);
@@ -192,7 +192,7 @@ function defaultState() {
     cashiers: [],
     returnCodeHash: '',
     products: [], sales: [], purchase: [], expenses: [], hr: [], log: [],
-    cfg: { name: 'ROVER.Web', labels: {}, colors: {} }
+    cfg: { name: 'ROVER', labels: {}, colors: {} }
   };
 }
 
@@ -321,6 +321,9 @@ async function loadUserData() {
         D = Object.assign(defaultState(), res.data.data);
         return;
       }
+      if (!res.error && me && me.id === me.ownerId) {
+        await save();
+      }
     } catch (e) {}
   }
   try {
@@ -342,13 +345,13 @@ function loginView(err) {
   root.innerHTML = '<div class="login">'
     + '<div style="width:100%;max-width:390px;display:flex;justify-content:center">' + themeBarHTML() + '</div>'
     + '<div class="card">'
-    + '<div class="brand" style="color:var(--pri)"><span class="logo" style="background:var(--pri);color:var(--pri-ink)">R</span> ROVER.Web</div>'
+    + '<div class="brand" style="color:var(--pri)"><span class="logo" style="background:var(--pri);color:var(--pri-ink)">  </span> ROVER</div>'
     + (notConfigured
         ? '<div class="msg" style="font-size:13px">تێبینی: هێشتا SUPABASE_URL و SUPABASE_ANON_KEY لە ناو کۆدەکەدا دانەنراون.</div>'
-        : '<span class="badge-lock">🔒 چوونەژوورەوەی تایبەت بە Supabase</span>')
+        : '<span class="badge-lock"> بەخێر بێیت      </span>')
     + '<b>چوونەژوورەوە</b>'
     + '<form id="auth-form" style="display:grid;gap:10px">'
-    + '<input name="email" type="email" dir="ltr" placeholder="email@example.com" autocomplete="email" required>'
+    + '<input name="email" type="email" dir="ltr" placeholder="ئەژمارەکەت " autocomplete="email" required>'
     + '<input name="pass" type="password" placeholder="وشەی نهێنی" autocomplete="current-password" minlength="6" required>'
     + '<div class="err">' + (err || '') + '</div>'
     + '<button class="btn" type="submit">چوونەژوورەوە</button>'
@@ -376,7 +379,7 @@ function loginView(err) {
       setCurTab('home');
       home();
     } catch (ex) {
-      loginView('هەڵە لە پەیوەندیکردن بە Supabase.');
+      loginView('هەڵە لە پەیوەندیکردن بە ');
     }
   };
 }
