@@ -102,10 +102,24 @@ input[type=checkbox]{width:18px;height:18px;padding:0}
 .thl{cursor:pointer;display:inline-block}
 .prev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:6px}
 .prev-box{border:1px solid var(--ln);border-radius:12px;padding:12px;overflow:hidden}
+#print-receipt{display:none}
+@media print{
+  @page{margin:3mm;size:auto}
+  body{background:#fff !important;color:#000 !important}
+  #root,#sb-toast{display:none !important}
+  #print-receipt{display:block !important;width:76mm;max-width:100%;margin:0 auto;font-family:'Vazirmatn',Tahoma,sans-serif;font-size:12px;color:#000;direction:rtl}
+  #print-receipt h3{margin:0 0 4px;text-align:center;font-size:16px}
+  #print-receipt .pr-meta{border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;margin:6px 0;font-size:11px;display:grid;gap:2px}
+  #print-receipt table{width:100%;border-collapse:collapse;min-width:0;font-size:11px}
+  #print-receipt th,#print-receipt td{padding:4px 2px;border-bottom:1px dotted #999;text-align:right;white-space:normal;background:transparent !important;color:#000 !important}
+  #print-receipt .pr-tot{display:flex;justify-content:space-between;font-weight:800;font-size:15px;border-top:1px dashed #000;padding-top:6px;margin-top:6px}
+  #print-receipt .pr-foot{text-align:center;margin-top:10px;font-size:11px}
+}
 </style>
 </head>
 <body>
 <div id="root"></div>
+<div id="print-receipt"></div>
 <script>
 // =========================================================
 // 1) زانیارییەکانی پڕۆژەی Supabase لێرە دابنێ
@@ -192,7 +206,7 @@ function defaultState() {
     cashiers: [],
     returnCodeHash: '',
     products: [], sales: [], purchase: [], expenses: [], hr: [], log: [],
-    cfg: { name: 'ROVER', labels: {}, colors: {} }
+    cfg: { name: 'ROVER', labels: {}, colors: {}, rc: { title: 'ROVER', sub: '', foot: 'سوپاس بۆ سەردانەکەت!', width: '76mm', size: '12px', logo: '' } }
   };
 }
 
@@ -240,6 +254,63 @@ function readImg(f, cb) {
     im.src = r.result;
   };
   r.readAsDataURL(f);
+}
+function defaultRcTpl() {
+  return "{لۆگۆ}\n"
+    + ((D.cfg && D.cfg.name) || 'ROVER') + "\n"
+    + "---\n"
+    + "ژمارەی وەسڵ: {ژمارە}\n"
+    + "کات: {کات}\n"
+    + "کاشێر: {کاشێر}\n"
+    + "---\n"
+    + "{بابەتەکان}\n"
+    + "===\n"
+    + "کۆی گشتی: {کۆی_گشتی}\n"
+    + "---\n"
+    + "سوپاس بۆ سەردانەکەت!";
+}
+function getRcCfg() {
+  if (!D.cfg.rc) D.cfg.rc = { width: '76mm', size: '12px', align: 'right', logo: '', tpl: defaultRcTpl() };
+  if (typeof D.cfg.rc.tpl !== 'string' || !D.cfg.rc.tpl.trim()) D.cfg.rc.tpl = defaultRcTpl();
+  return D.cfg.rc;
+}
+function receiptHTML(v) {
+  var rc = getRcCfg();
+  var sz = rc.size || '12px';
+  var w = rc.width || '76mm';
+  var al = rc.align || 'right';
+  var lines = rc.tpl.split(/\r?\n/);
+  var itemsTable = '<table style="width:100%;border-collapse:collapse;min-width:0;font-size:.92em;margin:4px 0">'
+    + '<tr><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">بابەت</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">بڕ</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">نرخ</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">کۆ</th></tr>'
+    + v.items.map(function(x){
+      return '<tr><td style="padding:4px 2px;border-bottom:1px dotted #999;white-space:normal">' + esc(x[0]) + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + x[1] + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + fmt(x[2]) + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + fmt(x[1]*x[2]) + '</td></tr>';
+    }).join('') + '</table>';
+
+  var body = lines.map(function(raw){
+    var ln = raw.trim();
+    if (ln === '---') return '<div style="border-top:1px dashed #000;margin:6px 0"></div>';
+    if (ln === '===') return '<div style="border-top:3px double #000;margin:6px 0"></div>';
+    if (ln === '___') return '<div style="border-top:1px solid #000;margin:6px 0"></div>';
+    if (ln === '{لۆگۆ}') {
+      return rc.logo ? '<img src="' + rc.logo + '" alt="" style="display:block;max-width:64px;max-height:64px;margin:0 auto 6px;border-radius:8px;object-fit:contain">' : '';
+    }
+    if (ln === '{بابەتەکان}') return itemsTable;
+    var out = esc(raw)
+      .replace(/\{لۆگۆ\}/g, '')
+      .replace(/\{ژمارە\}/g, '<b>#' + v.id + '</b>')
+      .replace(/\{کات\}/g, esc(v.d))
+      .replace(/\{کاشێر\}/g, esc(v.u))
+      .replace(/\{کۆی_گشتی\}/g, '<b>' + fmt(v.total) + '</b>')
+      .replace(/\{بابەتەکان\}/g, itemsTable);
+    return '<div style="text-align:' + al + ';min-height:1em;white-space:pre-wrap">' + out + '</div>';
+  }).join('');
+
+  return '<div style="width:' + w + ';max-width:100%;margin:0 auto;font-size:' + sz + ';color:#000;background:#fff;padding:10px;border-radius:8px;direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif">' + body + '</div>';
+}
+function printReceipt(v) {
+  if (!v) return;
+  document.getElementById('print-receipt').innerHTML = receiptHTML(v);
+  setTimeout(function(){ window.print(); }, 80);
 }
 function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(n){return Number(n).toLocaleString('en-US')}
@@ -298,17 +369,31 @@ async function resolveProfile(u) {
   return info;
 }
 
+function showSbMsg(txt, isErr) {
+  var old = document.getElementById('sb-toast');
+  if (old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'sb-toast';
+  d.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99;padding:8px 14px;border-radius:10px;font:600 13px Vazirmatn,sans-serif;color:#fff;background:' + (isErr ? '#C8402F' : '#1F7A5C') + ';box-shadow:0 4px 14px rgba(0,0,0,.25)';
+  d.textContent = txt;
+  document.body.appendChild(d);
+  setTimeout(function(){ if (d.parentNode) d.remove(); }, 4500);
+}
+
 async function save() {
   var wid = me ? me.ownerId : 'guest';
   try { localStorage.setItem('rover-sb-cache-' + wid, JSON.stringify(D)); } catch (e) {}
   if (sbClient && me) {
     try {
-      await sbClient.from('workspace_data').upsert({
+      var res = await sbClient.from('workspace_data').upsert({
         user_id: me.ownerId,
         data: D,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
-    } catch (e) {}
+      if (res && res.error) showSbMsg('هەڵەی Supabase: ' + res.error.message, true);
+    } catch (e) {
+      showSbMsg('هەڵە لە پەیوەندی Supabase', true);
+    }
   }
 }
 
@@ -562,7 +647,9 @@ function pos() {
     + (activeCashier ? '<button class="del" id="btn-close-shift" style="background:var(--sun);color:var(--sun-ink);font-weight:700;padding:6px 14px">داخستنی شفت و گۆڕینی کاشێر</button>' : '')
     + '</div></div>';
 
-  appEl.innerHTML = '<h2>فرۆشگا POS</h2>' + banner + (note?'<div class="msg">'+esc(note)+'</div>':'') + '<div class="pos"><div><input id="q" placeholder="گەڕان..."><div class="pg" id="pg"></div></div><div class="card" id="cart"></div></div>';
+  appEl.innerHTML = '<h2>فرۆشگا POS</h2>' + banner + (note?'<div class="msg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>'+esc(note)+'</span>'+(D.sales.length?'<button class="del" id="btn-print-last" style="background:var(--pri);color:#fff;font-weight:700;padding:5px 14px">🖨️ پرێنتکردنی وەسڵ</button>':'')+'</div>':'') + '<div class="pos"><div><input id="q" placeholder="گەڕان..."><div class="pg" id="pg"></div></div><div class="card" id="cart"></div></div>';
+  var pl = document.getElementById('btn-print-last');
+  if (pl) pl.onclick = function(){ printReceipt(D.sales[D.sales.length - 1]); };
 
   document.getElementById('btn-pos-ret').onclick = function(){
     returnView(sellerName);
@@ -617,10 +704,12 @@ function renderCart() {
       Object.keys(cart).forEach(function(i){ var p=D.products[i], q=cart[i]; items.push([p[0],q,p[2]]); tot+=q*p[2]; p[1]-=q; });
       var id = (D.sales.length ? D.sales[D.sales.length-1].id : 0) + 1;
       var sUser = activeCashier ? activeCashier.name : me.name;
-      D.sales.push({ id:id, ts:Date.now(), d:new Date().toLocaleString('en-GB'), u:sUser, items:items, total:tot });
+      var newSale = { id:id, ts:Date.now(), d:new Date().toLocaleString('en-GB'), u:sUser, items:items, total:tot };
+      D.sales.push(newSale);
       lg('فرۆشتن', 'فاکتوور #' + id + ' · ' + fmt(tot));
       cart = {}; note = 'فاکتووری #' + id + ' تۆمار کرا: ' + fmt(tot);
       pos();
+      printReceipt(newSale);
     }
   };
 }
@@ -686,11 +775,14 @@ function sales() {
     h += '<div class="tw"><table><tr><th>#</th><th>کات</th><th>کاشێر</th><th>بەرهەمەکان</th><th>کۆ</th><th></th></tr>';
     D.sales.slice().reverse().forEach(function(v, j){
       var i = D.sales.length - 1 - j;
-      h += '<tr'+(v.ret?' style="opacity:.55"':'')+'><td>'+v.id+'</td><td>'+esc(v.d)+'</td><td>'+esc(v.u)+'</td><td>'+esc(v.items.map(function(x){return x[0]+' ×'+x[1]}).join('، '))+'</td><td><b>'+fmt(v.total)+'</b></td><td>'+(v.ret?'گەڕێنراوەتەوە':'<button class="del" data-r="'+i+'">گەڕاندنەوە</button>')+'</td></tr>';
+      h += '<tr'+(v.ret?' style="opacity:.55"':'')+'><td>'+v.id+'</td><td>'+esc(v.d)+'</td><td>'+esc(v.u)+'</td><td>'+esc(v.items.map(function(x){return x[0]+' ×'+x[1]}).join('، '))+'</td><td><b>'+fmt(v.total)+'</b></td><td><button class="del" data-pr="'+i+'" style="background:var(--pri);color:#fff">پرێنت</button> '+(v.ret?'گەڕێنراوەتەوە':'<button class="del" data-r="'+i+'">گەڕاندنەوە</button>')+'</td></tr>';
     });
     h += '</table></div><div class="foot">کۆی فرۆشتن: '+fmt(sSales())+'</div>';
   }
   var a = document.getElementById('app'); a.innerHTML = h;
+  a.querySelectorAll('[data-pr]').forEach(function(b){
+    b.onclick = function(){ printReceipt(D.sales[+b.getAttribute('data-pr')]); };
+  });
   a.querySelectorAll('[data-r]').forEach(function(b){
     b.onclick = function(){
       var v = D.sales[+b.getAttribute('data-r')]; if (!v || v.ret) return;
@@ -735,6 +827,10 @@ async function usersV() {
     var box = document.getElementById('u-list');
     if (!sbClient) { box.innerHTML = '<div class="card empty">Supabase نەبەستراوەتەوە</div>'; return; }
     var res = await sbClient.from('employees').select('email, full_name, role').eq('owner_id', me.ownerId).order('email');
+    if (res && res.error) {
+      box.innerHTML = '<div class="card err">هەڵەی Supabase: ' + esc(res.error.message) + '</div>';
+      return;
+    }
     var rows = (res && res.data) || [];
     if (!rows.length) {
       box.innerHTML = '<div class="card empty">هێشتا هیچ کارمەندێک زیاد نەکراوە.</div>';
@@ -790,6 +886,7 @@ async function usersV() {
       document.getElementById('u-list').innerHTML = '<div class="err">' + esc(res.error.message) + '</div>';
       return;
     }
+    showSbMsg('کارمەندەکە لە Supabase پاشەکەوت کرا', false);
     lg('زیادکردنی کارمەند', nm + ' (' + rl + ')');
     e.target.reset();
     refreshList();
@@ -902,6 +999,29 @@ function setV() {
     +'</div></div></div>'
     +'<button class="ghost" id="reset-colors" style="width:fit-content">گەڕاندنەوەی ڕەنگە سەرەتاییەکان</button>'
     +'<small>ناوی سیستەم</small><input id="sn" value="'+esc(D.cfg.name)+'">'
+    +'<hr style="border:0;border-top:1px solid var(--ln);margin:4px 0">'
+    +'<b>دیزاینەری ئازادی وەسڵ (هەموو نووسین و هێڵ و شوێنەکان بە تەواوی لە دەستی خۆتدان)</b>'
+    +'<div class="f" style="margin-bottom:0">'
+    +'<select id="rc-width"><option value="76mm"'+(getRcCfg().width==='76mm'?' selected':'')+'>کاغەزی 80mm</option><option value="54mm"'+(getRcCfg().width==='54mm'?' selected':'')+'>کاغەزی 58mm</option></select>'
+    +'<select id="rc-size"><option value="11px"'+(getRcCfg().size==='11px'?' selected':'')+'>فۆنتی بچووک</option><option value="12px"'+(getRcCfg().size==='12px'?' selected':'')+'>فۆنتی مامناوەند</option><option value="14px"'+(getRcCfg().size==='14px'?' selected':'')+'>فۆنتی گەورە</option></select>'
+    +'<select id="rc-align"><option value="right"'+(getRcCfg().align==='right'?' selected':'')+'>ئاڕاستە: ڕاست</option><option value="center"'+(getRcCfg().align==='center'?' selected':'')+'>ئاڕاستە: ناوەڕاست</option><option value="left"'+(getRcCfg().align==='left'?' selected':'')+'>ئاڕاستە: چەپ</option></select>'
+    +'<label class="row" style="font-size:13px">لۆگۆی وەسڵ <input id="rc-logo" type="file" accept="image/*" style="height:auto;padding:6px"></label>'
+    +'</div>'
+    +'<div id="rc-tags" class="row" style="flex-wrap:wrap;gap:6px">'
+    +'<button type="button" class="ghost" data-ins="{لۆگۆ}">+ لۆگۆ</button>'
+    +'<button type="button" class="ghost" data-ins="{ژمارە}">+ ژمارەی وەسڵ</button>'
+    +'<button type="button" class="ghost" data-ins="{کات}">+ کات</button>'
+    +'<button type="button" class="ghost" data-ins="{کاشێر}">+ کاشێر</button>'
+    +'<button type="button" class="ghost" data-ins="{بابەتەکان}">+ خشتەی بابەتەکان</button>'
+    +'<button type="button" class="ghost" data-ins="{کۆی_گشتی}">+ کۆی گشتی</button>'
+    +'<button type="button" class="ghost" data-ins="---">+ هێڵی پچڕپچڕ</button>'
+    +'<button type="button" class="ghost" data-ins="===">+ هێڵی دووانە</button>'
+    +'<button type="button" class="ghost" data-ins="___">+ هێڵی تەواو</button>'
+    +'</div>'
+    +'<textarea id="rc-tpl" style="min-height:210px;font-size:13px;line-height:1.7">'+esc(getRcCfg().tpl)+'</textarea>'
+    +'<button type="button" class="ghost" id="rc-reset-tpl" style="width:fit-content">گەڕاندنەوەی شێوازی سەرەتایی وەسڵ</button>'
+    +'<div class="row" style="flex-wrap:wrap"><button type="button" class="ghost" id="rc-test-print">🖨️ تاقیکردنەوەی پرێنت</button>'+(getRcCfg().logo?'<button type="button" class="del" id="rc-del-logo">لابردنی لۆگۆ</button>':'')+'</div>'
+    +'<div id="rc-preview" style="background:rgba(0,0,0,.08);padding:12px;border-radius:12px;overflow:auto"></div>'
     +'<small>ئەژماری ئێستا</small><p style="margin:0"><b>'+esc(me.email)+'</b> — <span class="badge-lock">وشەی نهێنی پارێزراوە لە Supabase</span></p>'
     +'</div>';
   document.getElementById('sn').oninput = function(e){ D.cfg.name = e.target.value; save(); };
@@ -918,6 +1038,48 @@ function setV() {
     save();
     setV();
   };
+  var sampleSale = { id: 101, d: new Date().toLocaleString('en-GB'), u: me.name, items: [['قاوە', 2, 3000], ['چا', 1, 1000]], total: 7000 };
+  function updateRcPreview() {
+    document.getElementById('rc-preview').innerHTML = receiptHTML(sampleSale);
+  }
+  var tplEl = document.getElementById('rc-tpl');
+  tplEl.oninput = function(){
+    getRcCfg().tpl = tplEl.value;
+    save();
+    updateRcPreview();
+  };
+  document.getElementById('rc-tags').onclick = function(e){
+    var btn = e.target.closest('button[data-ins]');
+    if (!btn) return;
+    var tag = btn.getAttribute('data-ins');
+    var start = tplEl.selectionStart || 0, end = tplEl.selectionEnd || 0;
+    tplEl.value = tplEl.value.slice(0, start) + tag + tplEl.value.slice(end);
+    getRcCfg().tpl = tplEl.value;
+    save();
+    updateRcPreview();
+    tplEl.focus();
+  };
+  document.getElementById('rc-reset-tpl').onclick = function(){
+    getRcCfg().tpl = defaultRcTpl();
+    tplEl.value = getRcCfg().tpl;
+    save();
+    updateRcPreview();
+  };
+  updateRcPreview();
+  [['rc-width','width'],['rc-size','size'],['rc-align','align']].forEach(function(pair){
+    var el = document.getElementById(pair[0]);
+    el.onchange = function(){ getRcCfg()[pair[1]] = el.value; save(); updateRcPreview(); };
+  });
+  document.getElementById('rc-logo').onchange = function(e){
+    if (e.target.files && e.target.files[0]) {
+      readImg(e.target.files[0], function(img){
+        if (img) { getRcCfg().logo = img; save(); setV(); }
+      });
+    }
+  };
+  var dl = document.getElementById('rc-del-logo');
+  if (dl) dl.onclick = function(){ getRcCfg().logo = ''; save(); setV(); };
+  document.getElementById('rc-test-print').onclick = function(){ printReceipt(sampleSale); };
 }
 
 function mod(k) {
