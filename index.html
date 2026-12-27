@@ -1,5 +1,6 @@
 <!doctype html><html lang="ckb" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>نەخشەی هەولێر 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="نەخشە"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icon.png">
+<title>نەخشەی هەولێر 3D</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
@@ -244,6 +245,11 @@ function locate(){
  },()=>{navigator.geolocation.clearWatch(watch);watch=null;$('sum').textContent='ڕێگە بە Location بدە و دووبارە «شوێنم» دابگرە'},{enableHighAccuracy:true,maximumAge:0});
 }
 $('gps').onclick=()=>locate();
+// کە دەگەڕێیتەوە ناو ئەپەکە، GPS دووبارە دەست پێ دەکاتەوە
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden||watch===null)return;
+ navigator.geolocation.clearWatch(watch);watch=null;const f=follow;locate();follow=f;
+});
 map.on('dragstart',()=>follow=false);
 map.once('styledata',locate);
 $('theme').onclick=()=>{mode=(mode+1)%3;map.setStyle(style());$('theme').textContent=['تاریک','ڕووناک','مانگی'][mode]};
