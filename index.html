@@ -24,11 +24,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #2a8bf2}
 #go{left:10px;right:10px;max-width:420px;bottom:calc(96px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px}#go button{font-size:15px;padding:0 12px;background:#33363b}#go button.on{background:#555b66;outline:2px solid #fff}#go #start{flex:1;background:#2a8bf2;font-weight:700}#side{gap:8px}
 #speed.over{background:#c62828}#limit{display:inline-block;margin-top:4px;background:#fff;color:#000;border:4px solid #d32f2f;border-radius:50%;width:34px;line-height:34px;font-weight:700}
 #alert{top:38%;left:16px;right:80px;background:#c62828;padding:12px;text-align:center;font-weight:700}
-</style></head><body><div id="map" dir="ltr"></div><div id="red" hidden style="position:fixed;inset:0;z-index:1;pointer-events:none;background:#f0000033;box-shadow:inset 0 0 90px #f00a"></div><div id="warn" style="position:fixed;z-index:9;top:40%;left:16px;right:16px;background:#fff;color:#000;padding:16px;border-radius:12px;text-align:center">نەخشەکە بار نەبووە. ئەم فایلە لە Safari یان Chrome بکەرەوە و ئینتەرنێت هەبێت.</div>
+</style></head><body><div id="map" dir="ltr"></div><div id="red" hidden style="position:fixed;inset:0;z-index:1;pointer-events:none;background:#f0000033;box-shadow:inset 0 0 90px #f00a"></div><canvas id="sky" hidden style="position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none"></canvas><div class="p" id="card" hidden style="left:12px;right:84px;max-width:380px;top:190px;padding:14px;z-index:4;line-height:1.7"></div><div class="p" id="flood" hidden style="left:12px;right:84px;max-width:380px;top:190px;padding:14px;z-index:5;background:#b3261e"></div><div id="warn" style="position:fixed;z-index:9;top:40%;left:16px;right:16px;background:#fff;color:#000;padding:16px;border-radius:12px;text-align:center">نەخشەکە بار نەبووە. ئەم فایلە لە Safari یان Chrome بکەرەوە و ئینتەرنێت هەبێت.</div>
 <div class="p" id="turn"><b id="dist">هەولێر</b><div id="next">کرتە لەسەر نەخشە بکە بۆ دیاریکردنی شوێن</div></div>
 <div class="p" id="speed"><b id="kmh">0</b>کم/کاتژمێر<br><span id="limit">—</span></div>
-<div id="side"><button id="theme" aria-label="تاریک یان ڕووناک">تاریک</button><button id="tilt" aria-label="دووڕەهەندی یان سێڕەهەندی">3D</button><button id="gps" aria-label="شوێنی من">شوێنم</button><button id="add">+ کامێرا</button></div>
-<div class="p" id="street" hidden></div><div class="p" id="alert" hidden></div><div class="p" id="go" hidden><button id="car">ئۆتۆمبێل</button><button id="foot">پیادە</button><button id="start">دەست پێ بکە</button></div>
+<div id="side"><button id="theme" aria-label="تاریک یان ڕووناک">تاریک</button><button id="tilt" aria-label="دووڕەهەندی یان سێڕەهەندی">3D</button><button id="gps" aria-label="شوێنی من">شوێنم</button><button id="add">+ کامێرا</button><button id="wx">کەشوهەوا</button></div>
+<div class="p" id="street" hidden></div><div class="p" id="alert" hidden></div><div class="p" id="go" hidden><button id="car">ئۆتۆمبێل</button><button id="foot">پیادە</button><button id="alt">ڕێگای تر</button><button id="start">دەست پێ بکە</button></div>
 <div class="p" id="search" hidden><input id="q" placeholder="بۆ کوێ؟ (Enter دابگرە)"><div id="res"></div></div>
 <div class="p" id="bar"><button id="find" aria-label="گەڕان">گەڕان</button><div id="info"><b id="eta">نەخشەی هەولێر</b><span id="sum">شوێنێک هەڵبژێرە</span></div><button id="stop" aria-label="لابردنی ڕێگا">✕</button></div>
 <script>
@@ -140,7 +140,7 @@ const arrow=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlign
 const m=(a,b)=>new maplibregl.LngLat(...a).distanceTo(new maplibregl.LngLat(...b));
 const km=d=>d<1000?Math.round(d)+' م':(d/1000).toFixed(1)+' کم';
 function turnIcon(s){const d=s.maneuver.modifier||'';return s.maneuver.type==='arrive'?'●':d.includes('left')?'↰':d.includes('right')?'↱':d==='uturn'?'↶':'↑'}
-let started=false,by='car',busy=false;
+let started=false,by='car',busy=false,alt=0;
 function update(){
  if(!route)return;
  let i=0,best=1e9;route.forEach((p,k)=>{const d=m(p,me);if(d<best){best=d;i=k}});
@@ -158,18 +158,19 @@ function update(){
 async function go(to,again){
  busy=true;$('sum').textContent='ڕێگا دەدۆزرێتەوە...';
  try{
-  const j=await(await fetch(`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${me};${to}?overview=full&geometries=geojson&steps=true`)).json();
-  const x=j.routes[0];route=x.geometry.coordinates;steps=x.legs[0].steps;dest={time:x.duration,to};
+  const j=await(await fetch(`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${me};${to}?overview=full&geometries=geojson&steps=true&alternatives=true`)).json();
+  alt=again?0:alt%j.routes.length;const x=j.routes[alt];$('alt').hidden=j.routes.length<2;route=x.geometry.coordinates;steps=x.legs[0].steps;dest={time:x.duration,to};
   cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]+m(route[i-1],route[i]));
   pin?.remove();pin=new maplibregl.Marker({color:'#e5484d'}).setLngLat(to).addTo(map);
   if(!again){started=false;follow=false;
    const b=route.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(route[0],route[0]));
    map.fitBounds(b,{padding:{top:170,bottom:200,left:40,right:90},pitch:0,bearing:0})}
-  $('go').hidden=false;$('start').textContent=started?'وەستان':'دەست پێ بکە';update();
+  $('go').hidden=false;if(!again)routeRain();$('start').textContent=started?'وەستان':'دەست پێ بکە';update();
  }catch(e){$('sum').textContent='ڕێگا نەدۆزرایەوە. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدە.'}
  setTimeout(()=>busy=false,8000);
 }
 function mode_(v){if(started){started=false;setNav(false)}by=v;$('car').className=v==='car'?'on':'';$('foot').className=v==='foot'?'on':'';if(dest&&route){started=false;go(dest.to)}}
+$('alt').onclick=async()=>{if(!dest)return;alt++;started=false;setNav(false);await go(dest.to)};
 $('car').onclick=()=>mode_('car');$('foot').onclick=()=>mode_('foot');mode_('car');
 $('start').onclick=async()=>{
  if(started){started=false;setNav(false);$('start').textContent='دەست پێ بکە';return}
@@ -266,4 +267,82 @@ $('q').onkeydown=async e=>{
    b.onclick=()=>{$('search').hidden=true;go([+x.lon,+x.lat])};$('res').append(b)});
  }catch(err){$('res').textContent='گەڕان سەرکەوتوو نەبوو'}
 };
+
+// باران و بەفر بەپێی کەشوهەوای ئێستا
+const sky=$('sky'),sx=sky.getContext('2d');let skyKey='',drops=[],kind='',anim=null,prev=0;
+function weather(k,strength){
+ const key=k+strength+innerWidth+'x'+innerHeight;if(key===skyKey)return;skyKey=key;
+ kind=k;sky.hidden=!k;cancelAnimationFrame(anim);if(!k)return;
+ sky.width=innerWidth;sky.height=innerHeight;
+ const n=Math.round((k==='snow'?90:110)*strength);
+ drops=Array.from({length:n},()=>({x:Math.random()*sky.width,y:Math.random()*sky.height,z:.5+Math.random()*.5}));
+ anim=requestAnimationFrame(fall);
+}
+function fall(t){
+ anim=requestAnimationFrame(fall);if(t-prev<33)return;prev=t;
+ sx.clearRect(0,0,sky.width,sky.height);
+ const snow=kind==='snow';sx.strokeStyle=nav||mode===1?'#4a78b8aa':'#cfe0ffaa';sx.fillStyle='#fffffff0';sx.lineWidth=1.5;
+ sx.shadowColor='#0007';sx.shadowBlur=snow?3:0;
+ for(const d of drops){
+  if(snow){d.y+=2.5*d.z;d.x+=Math.sin((t/700)+d.z*20)*.8;sx.beginPath();sx.arc(d.x,d.y,3.2*d.z,0,7);sx.fill()}
+  else{d.y+=26*d.z;d.x-=4*d.z;sx.beginPath();sx.moveTo(d.x,d.y);sx.lineTo(d.x+3*d.z,d.y-18*d.z);sx.stroke()}
+  if(d.y>sky.height||d.x<0){d.y=-20;d.x=Math.random()*(sky.width+60)}
+ }
+}
+async function checkWeather(){
+ const test=location.hash.slice(1);
+ if(test==='rain'||test==='snow')return weather(test,1.5);
+ try{
+  const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${me[1]}&longitude=${me[0]}&current=weather_code,precipitation,snowfall`)).json();
+  const c=j.current,code=c.weather_code;
+  const k=c.snowfall>0||(code>=71&&code<=77)||code===85||code===86?'snow':c.precipitation>0||(code>=51&&code<=67)||(code>=80&&code<=99)?'rain':'';
+  weather(k,Math.min(2.5,.6+c.precipitation/2));
+ }catch(e){}
+}
+checkWeather();setInterval(()=>{if(!document.hidden)checkWeather()},60000);
+addEventListener('hashchange',checkWeather);addEventListener('resize',checkWeather);
+
+// پێشبینیی 24 کاتژمێر
+const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const sayCode=c=>c===0?'ساماڵ':c<=3?'هەور':c<=48?'تەم':(c>=71&&c<=77)||c===85||c===86?'بەفر':c>=95?'بروسکە و باران':'باران';
+let hideTimer=null;
+async function forecast(){
+ const card=$('card');card.hidden=false;card.textContent='کەشوهەوا بار دەبێت...';clearTimeout(hideTimer);
+ try{
+  const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${me[1]}&longitude=${me[0]}&current=temperature_2m,weather_code&hourly=precipitation,snowfall&forecast_hours=25&timeformat=unixtime`)).json();
+  const h=j.hourly,now=Date.now()/1000,list=[];let cur=null;
+  h.time.forEach((t,i)=>{
+   const wet=h.precipitation[i]>=.1&&t>now;
+   if(!wet){cur=null;return}
+   if(!cur){cur={from:t-3600,to:t,snow:false};list.push(cur)}
+   cur.to=t;if(h.snowfall[i]>0)cur.snow=true;
+  });
+  const lines=[`ئێستا: ${Math.round(j.current.temperature_2m)}°، ${sayCode(j.current.weather_code)}`];
+  if(!list.length)lines.push('لە 24 کاتژمێری داهاتوودا باران و بەفر پێشبینی ناکرێت.');
+  for(const x of list.slice(0,4)){
+   const wait=Math.round((x.from-now)/3600),len=Math.round((x.to-x.from)/3600),name=x.snow?'بەفر':'باران';
+   lines.push(`${name}: ${wait<1?'لە کەمتر لە کاتژمێرێکدا':'دوای '+wait+' کاتژمێر'}، لە ${hm(x.from)} تا ${hm(x.to)} (${len} کاتژمێر)`);
+  }
+  card.textContent='';
+  for(const l of lines){const d=document.createElement('div');d.textContent=l;card.append(d)}
+ }catch(e){card.textContent='کەشوهەوا بار نەبوو. ئینتەرنێت بپشکنە.'}
+ hideTimer=setTimeout(()=>card.hidden=true,12000);
+}
+$('wx').onclick=()=>{if($('card').hidden)forecast();else $('card').hidden=true};
+$('card').onclick=()=>$('card').hidden=true;
+forecast();
+
+// ئاگاداریی بارانی بەهێز لەسەر ڕێگاکە
+async function routeRain(){
+ if(!route)return;
+ const pts=[route[0],route[route.length>>1],route[route.length-1]];
+ try{
+  const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(x=>x[1])}&longitude=${pts.map(x=>x[0])}&current=precipitation&hourly=precipitation&forecast_hours=2`)).json();
+  const max=Math.max(...[].concat(j).map(x=>Math.max(x.current.precipitation*4,...x.hourly.precipitation)));
+  if(max<4)return;
+  $('flood').textContent='بارانی بەهێز لەسەر ڕێگاکەت هەیە یان پێشبینی دەکرێت. ئەگەری لافاو هەیە، بەتایبەت لە ژێر پردەکان. ئەگەر ئاو لەسەر ڕێگا بوو، مەچۆ ناوی.';
+  $('flood').hidden=false;setTimeout(()=>$('flood').hidden=true,12000);
+ }catch(e){}
+}
+setInterval(()=>{if(started&&!document.hidden)routeRain()},300000);
 </script></body></html>
