@@ -1,1146 +1,239 @@
-<!DOCTYPE html>
-<html lang="ckb" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ROVER-Cafee</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!doctype html><html lang="ckb" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>نەخشەی هەولێر 3D</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
-:root{
- --bg:#F4F3EE;--sf:#FFFFFF;--ink:#1A2520;--mut:#66726C;--side:#10241D;--side-ink:#E9F1EC;
- --pri:#1F7A5C;--pri-ink:#FFFFFF;--sun:#F3B232;--sun-ink:#2A1E00;--acc:#C8402F;--ln:#E2E1D9;--ok:#1F7A5C;--soft:#FBF0D3;
- box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
- color-scheme:light
-}
-:root[data-theme="dark"]{
- --bg:#0C1612;--sf:#14231D;--ink:#E8F0EB;--mut:#8FA198;--side:#08120E;--side-ink:#E8F0EB;
- --pri:#3DBF94;--pri-ink:#04201A;--sun:#F3B232;--sun-ink:#2A1E00;--acc:#FF7A66;--ln:#243630;--ok:#4CD39B;--soft:#2B2A17;
- color-scheme:dark
-}
-:root[data-theme="eye"]{
- --bg:#EFE4C8;--sf:#F7EED7;--ink:#2D2419;--mut:#705F4A;--side:#292117;--side-ink:#F4E9CE;
- --pri:#2E7D5B;--pri-ink:#FFFDF7;--sun:#E09F24;--sun-ink:#261900;--acc:#B8432E;--ln:#DCCCA8;--ok:#2E7D5B;--soft:#F3DFB0;
- color-scheme:light
-}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 'Vazirmatn',Tahoma,sans-serif;
- transition:background-color .45s ease,color .45s ease
-}
-button{font-family:inherit}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--sun);color:var(--sun-ink);display:grid;place-items:center;font-weight:800}
-.tb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;border-bottom:1px solid var(--ln)}
-.tb-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.ghost{background:none;border:1px solid var(--ln);color:var(--ink);border-radius:9px;padding:6px 12px;font-size:13px;cursor:pointer;font-weight:600}
-.back-btn{background:var(--pri);color:var(--pri-ink);border:0;border-radius:9px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.tbar{display:inline-flex;gap:3px;background:rgba(128,128,128,.14);padding:3px;border-radius:10px;border:1px solid rgba(128,128,128,.2)}
-.tbar button{border:0;background:none;color:inherit;border-radius:7px;padding:4px 9px;font:600 12px 'Vazirmatn',sans-serif;cursor:pointer;opacity:.75}
-.tbar button.on{background:var(--sun);color:var(--sun-ink);opacity:1}
-main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
-h2{margin:6px 0 14px;font-size:26px;font-weight:800;letter-spacing:-.2px}
-@media(min-width:800px){
- main{padding:24px 32px 40px}
-}
-input[type=color]{width:52px;height:38px;padding:3px;flex:none;cursor:pointer}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px}
-.card small{color:var(--mut);display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
-.kpi b{font-size:24px;font-weight:800}
-.neg b{color:var(--acc)}
-.hero{background:var(--side);color:var(--side-ink);border-radius:18px;padding:20px}
-.hero small{color:#9FB3A9}
-.hero>b{display:block;font-size:38px;font-weight:800;color:var(--sun);line-height:1.3}
-.bar{height:30px;border-radius:8px;margin:8px 0 0;padding:0 12px;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:space-between;min-width:110px}
-form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
-input,select,textarea{font:inherit;height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);min-width:0;width:100%}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri)}
-textarea{padding:10px;min-height:84px;height:auto}
-.btn{background:var(--pri);color:var(--pri-ink);border:0;border-radius:10px;font:600 15px 'Vazirmatn',sans-serif;height:44px;padding:0 16px;cursor:pointer;width:100%}
-.btn.pay{background:var(--sun);color:var(--sun-ink);height:50px;font-size:17px;font-weight:800}
-.btn:disabled{opacity:.4;cursor:default}
-.tw{overflow-x:auto;background:var(--sf);border:1px solid var(--ln);border-radius:14px}
-table{border-collapse:collapse;width:100%;min-width:460px}
-th,td{padding:12px 14px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
-th{background:var(--bg);color:var(--mut);font-weight:600;font-size:13px}
-tr:last-child td{border-bottom:0}
-.del{background:var(--soft);border:0;color:var(--acc);border-radius:20px;padding:2px 12px;cursor:pointer;font-size:13px}
-.empty{padding:28px;text-align:center;color:var(--mut)}
-.foot{margin-top:12px;font-weight:800;font-size:17px}
-.pos{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
-@media(min-width:800px){.pos{grid-template-columns:1.6fr 1fr}.pos>.card{position:sticky;top:20px}}
-.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
-.pg button{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px 8px;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;text-align:center}
-.av{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:var(--soft);font-style:normal;font-weight:800;font-size:18px}
-.pg b{display:block;color:var(--pri);font-size:15px}
-.pg small{display:block;color:var(--mut);font-weight:400;font-size:12px}
-.ln{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px dashed var(--ln)}
-.q{display:flex;align-items:center;gap:8px}
-.q button{width:30px;height:30px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer;font-size:17px}
-.tt{display:flex;justify-content:space-between;font-weight:800;font-size:22px;margin:14px 0}
-.msg{background:var(--soft);border-right:4px solid var(--sun);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600}
-.login{min-height:100vh;display:grid;place-items:center;align-content:center;gap:14px;background:var(--side);padding:20px}
-.login .card{width:100%;max-width:390px;display:grid;gap:12px;padding:24px;border-radius:20px}
-.err{color:var(--acc);min-height:22px;font-size:13px}
-.home{min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#17344F 0%,#0A1220 48%,#04070D 100%);color:#fff;padding:16px 16px 40px}
-:root[data-theme="light"] .home{background:radial-gradient(ellipse at 20% 0%,#DCECE4 0%,#EEF3F0 52%,#E5EAE7 100%);color:var(--ink)}
-:root[data-theme="eye"] .home{background:radial-gradient(ellipse at 20% 0%,#E8D4A8 0%,#F3E6C6 52%,#EAD9B2 100%);color:var(--ink)}
-.ht{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;max-width:760px;margin:0 auto}
-.home .ghost{color:inherit;border-color:currentColor;opacity:.75}
-.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:26px 10px;max-width:760px;margin:44px auto 0}
-.ag button{background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:13px;cursor:pointer}
-.ic{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;font-size:32px;font-style:normal;box-shadow:0 8px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
-.row{display:flex;gap:10px;align-items:center}
-.chk{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}
-.chk label,.row label{display:flex;align-items:center;gap:8px}
-input[type=checkbox]{width:18px;height:18px;padding:0}
-.badge-lock{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--ok);font-size:12px;font-weight:600}
-.pi{display:block;width:54px;height:54px;margin:0 auto 6px;border-radius:12px;object-fit:cover}
-.th{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;object-fit:cover;background:var(--soft);font-weight:800;cursor:pointer}
-.thl{cursor:pointer;display:inline-block}
-.prev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:6px}
-.prev-box{border:1px solid var(--ln);border-radius:12px;padding:12px;overflow:hidden}
-#print-receipt{display:none}
-@media print{
-  @page{margin:3mm;size:auto}
-  body{background:#fff !important;color:#000 !important}
-  #root,#sb-toast{display:none !important}
-  #print-receipt{display:block !important;width:76mm;max-width:100%;margin:0 auto;font-family:'Vazirmatn',Tahoma,sans-serif;font-size:12px;color:#000;direction:rtl}
-  #print-receipt h3{margin:0 0 4px;text-align:center;font-size:16px}
-  #print-receipt .pr-meta{border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0;margin:6px 0;font-size:11px;display:grid;gap:2px}
-  #print-receipt table{width:100%;border-collapse:collapse;min-width:0;font-size:11px}
-  #print-receipt th,#print-receipt td{padding:4px 2px;border-bottom:1px dotted #999;text-align:right;white-space:normal;background:transparent !important;color:#000 !important}
-  #print-receipt .pr-tot{display:flex;justify-content:space-between;font-weight:800;font-size:15px;border-top:1px dashed #000;padding-top:6px;margin-top:6px}
-  #print-receipt .pr-foot{text-align:center;margin-top:10px;font-size:11px}
-}
-</style>
-</head>
-<body>
-<div id="root"></div>
-<div id="print-receipt"></div>
+html,body,#map{margin:0;height:100%;font-family:system-ui,sans-serif}
+.p{position:fixed;z-index:2;background:#1b1d20;color:#fff;border-radius:18px;box-shadow:0 4px 18px #0006}
+button{font:inherit;color:#fff;background:#1b1d20;border:0;border-radius:14px;min-width:52px;height:52px;font-size:22px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #2a8bf2}
+#turn{top:calc(10px + env(safe-area-inset-top));left:10px;padding:12px 18px;width:min(270px,58vw);box-sizing:border-box}
+#turn b{font-size:38px}#turn div{color:#cfd3da;unicode-bidi:plaintext}
+#speed{top:calc(10px + env(safe-area-inset-top));right:74px;padding:8px 14px;text-align:center}#speed b{font-size:26px;display:block}
+#side{position:fixed;z-index:2;right:10px;top:calc(10px + env(safe-area-inset-top));display:grid;gap:10px}
+#bar{left:10px;right:10px;max-width:420px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:8px}
+#info{flex:1;text-align:center}#info b{font-size:20px;display:block}#info span{color:#9aa1ac;font-size:14px}
+#street{bottom:calc(168px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:8px 16px;white-space:nowrap}
+#search{left:10px;right:10px;max-width:420px;bottom:calc(96px + env(safe-area-inset-bottom));padding:10px;z-index:3}
+#search input{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:10px;border:0}
+#search button{display:block;width:100%;height:auto;text-align:start;font-size:15px;padding:10px;unicode-bidi:plaintext}
+[hidden]{display:none!important}
+.me{width:46px;height:46px}
+#side button{height:46px;font-size:14px;width:64px}#find{font-size:14px}
+#go{left:10px;right:10px;max-width:420px;bottom:calc(96px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px}#go button{font-size:15px;padding:0 12px;background:#33363b}#go button.on{background:#555b66;outline:2px solid #fff}#go #start{flex:1;background:#2a8bf2;font-weight:700}#side{gap:8px}
+#speed.over{background:#c62828}#limit{display:inline-block;margin-top:4px;background:#fff;color:#000;border:4px solid #d32f2f;border-radius:50%;width:34px;line-height:34px;font-weight:700}
+#alert{top:38%;left:16px;right:80px;background:#c62828;padding:12px;text-align:center;font-weight:700}
+</style></head><body><div id="map" dir="ltr"></div><div id="red" hidden style="position:fixed;inset:0;z-index:1;pointer-events:none;background:#f0000033;box-shadow:inset 0 0 90px #f00a"></div><div id="warn" style="position:fixed;z-index:9;top:40%;left:16px;right:16px;background:#fff;color:#000;padding:16px;border-radius:12px;text-align:center">نەخشەکە بار نەبووە. ئەم فایلە لە Safari یان Chrome بکەرەوە و ئینتەرنێت هەبێت.</div>
+<div class="p" id="turn"><b id="dist">هەولێر</b><div id="next">کرتە لەسەر نەخشە بکە بۆ دیاریکردنی شوێن</div></div>
+<div class="p" id="speed"><b id="kmh">0</b>کم/کاتژمێر<br><span id="limit">—</span></div>
+<div id="side"><button id="theme" aria-label="تاریک یان ڕووناک">تاریک</button><button id="tilt" aria-label="دووڕەهەندی یان سێڕەهەندی">3D</button><button id="gps" aria-label="شوێنی من">شوێنم</button><button id="add">+ کامێرا</button></div>
+<div class="p" id="street" hidden></div><div class="p" id="alert" hidden></div><div class="p" id="go" hidden><button id="car">ئۆتۆمبێل</button><button id="foot">پیادە</button><button id="start">دەست پێ بکە</button></div>
+<div class="p" id="search" hidden><input id="q" placeholder="بۆ کوێ؟ (Enter دابگرە)"><div id="res"></div></div>
+<div class="p" id="bar"><button id="find" aria-label="گەڕان">گەڕان</button><div id="info"><b id="eta">نەخشەی هەولێر</b><span id="sum">شوێنێک هەڵبژێرە</span></div><button id="stop" aria-label="لابردنی ڕێگا">✕</button></div>
 <script>
-// =========================================================
-// 1) زانیارییەکانی پڕۆژەی Supabase لێرە دابنێ
-// (لە Supabase Dashboard -> Project Settings -> API وەریبگرە)
-// =========================================================
-var SUPABASE_URL = 'https://abuvqhleqdlvnkndsmep.supabase.co';
-var SUPABASE_ANON_KEY = 'sb_publishable_Qcp0ryfNQLEkMsLhYcO1DQ_1X4FL6jr';
-
-var sbClient = null;
-try {
-  if (window.supabase && SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.length > 20) {
-    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
-} catch (e) {}
-
-// =========================================================
-// 2) ڕێکخستنی ڕووکار (Theme)
-// =========================================================
-var CUR_THEME = 'light';
-try { CUR_THEME = localStorage.getItem('rover-theme') || 'light'; } catch (e) {}
-function setTheme(m) {
-  CUR_THEME = m;
-  document.documentElement.setAttribute('data-theme', m);
-  try { localStorage.setItem('rover-theme', m); } catch (e) {}
-  document.querySelectorAll('.tbar button[data-th]').forEach(function (b) {
-    b.classList.toggle('on', b.getAttribute('data-th') === CUR_THEME);
-  });
+const $=id=>document.getElementById(id);
+let nav=false,hd=0,back=0,mode=0,follow=true,fixed=false,acc=0,me=[44.0092,36.1850],route=null,steps=[],cum=[],dest=null,timer=null,watch=null,pin=null;
+maplibregl.setRTLTextPlugin('https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js',true);
+const line=c=>({type:'Feature',geometry:{type:'LineString',coordinates:c}});
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let cams=[],camNote='';
+let mine=[],adding=false;
+try{mine=JSON.parse(localStorage.getItem('mycams'))||[]}catch(e){}
+const allCams=()=>cams.concat(mine);
+function camData(){return {type:'FeatureCollection',features:allCams().map(x=>({type:'Feature',properties:{v:x.v?String(x.v):''},geometry:{type:'Point',coordinates:x.c}}))}}
+function saveMine(){try{localStorage.setItem('mycams',JSON.stringify(mine))}catch(e){}map.getSource('k').setData(camData())}
+// سەیارەی 3D: [x1,x2,y1,y2,base,top,color] بە بەراورد لەگەڵ درێژی
+const PARTS=[[-.27,-.19,.18,.36,0,.14,'#111418'],[.19,.27,.18,.36,0,.14,'#111418'],[-.27,-.19,-.36,-.18,0,.14,'#111418'],[.19,.27,-.36,-.18,0,.14,'#111418'],
+ [-.23,.23,-.5,.5,.07,.22,'#f4f6fa'],[-.2,.2,-.3,.14,.22,.34,'#1c2a3f'],[-.18,.18,-.24,.05,.34,.37,'#f4f6fa'],
+ [-.2,-.09,.49,.52,.13,.19,'#ffe9a0'],[.09,.2,.49,.52,.13,.19,'#ffe9a0'],[-.2,-.07,-.52,-.49,.13,.2,'#e5332a'],[.07,.2,-.52,-.49,.13,.2,'#e5332a']];
+function carData(){
+ const f=[];
+ if(nav&&by==='car'){
+  const lat=me[1]*Math.PI/180,L=80*78271.5*Math.cos(lat)/2**(map?map.getZoom():18),a=hd*Math.PI/180;
+  const pt=(x,y)=>[me[0]+(x*Math.cos(a)+y*Math.sin(a))*L/(111320*Math.cos(lat)),me[1]+(y*Math.cos(a)-x*Math.sin(a))*L/110540];
+  for(const [x1,x2,y1,y2,b,t,c] of PARTS)f.push({type:'Feature',properties:{b:b*L,t:t*L,c},geometry:{type:'Polygon',coordinates:[[pt(x1,y1),pt(x2,y1),pt(x2,y2),pt(x1,y2),pt(x1,y1)]]}});
+ }
+ return {type:'FeatureCollection',features:f};
 }
-function themeBarHTML() {
-  return '<div class="tbar" role="group">'
-    + '<button type="button" data-th="light" class="' + (CUR_THEME === 'light' ? 'on' : '') + '">ڕووناک</button>'
-    + '<button type="button" data-th="dark" class="' + (CUR_THEME === 'dark' ? 'on' : '') + '"> تاریک</button>'
-    + '<button type="button" data-th="eye" class="' + (CUR_THEME === 'eye' ? 'on' : '') + '"> ئاسوودەی چاو</button>'
-    + '</div>';
+function drawCar(){map.getSource('car')?.setData(carData())}
+function setNav(v){
+ if(v===nav)return;nav=v;
+ if(v){back=mode;if(mode===0)mode=1}else mode=back;
+ $('theme').textContent=['تاریک','ڕووناک','مانگی'][mode];
+ arrow.getElement().style.display=v&&by==='car'?'none':'';map.setStyle(style());drawCar();
 }
-setTheme(CUR_THEME);
-document.addEventListener('click', function (e) {
-  var tb = e.target.closest('.tbar button[data-th]');
-  if (tb) setTheme(tb.getAttribute('data-th'));
-});
+function style(){
+ const sat=mode===2,c=mode!==1?{bg:'#303b56',green:'#2f5148',water:'#1f5075',road:'#7f8fb4',main:'#a8b9e0',b:'#54474d',t:'#dfe4f0',h:'#1c2233'}
 
-// =========================================================
-// 3) داتا و مۆدێلی سیستەم (بەبێ هیچ پاسۆردێکی ئاشکرا)
-// =========================================================
-var T = {
-  home:'سەرەکی', dash:'داشبۆرد', pos:'فرۆشگا POS', sales:'فاکتوورەکان',
-  products:'کۆگا', purchase:'کڕین', expenses:'خەرجی', acc:'موحاسیب',
-  hr:'کارمەندان', users:'پاسۆردەکان', roles:'ڕۆڵەکان', log:'تۆماری چالاکی', settings:'ڕێکخستن'
+            :{bg:'#eceae4',green:'#c3e0bd',water:'#9fcbee',road:'#ffffff',main:'#ffd98a',b:'#cfc8bf',t:'#2b2f36',h:'#ffffff'};
+ const L=(id,type,sl,paint,x={})=>({id,type,source:'o','source-layer':sl,paint,...x});
+ const name=['coalesce',['get','name:ckb'],['get','name:ku'],['get','name']];
+ const w=(a,b)=>['interpolate',['exponential',1.5],['zoom'],12,a,18,b];
+ const major=['match',['get','class'],['motorway','trunk','primary','secondary'],true,false];
+ if(sat){c.t='#ffffff';c.h='#000000'}
+ if(nav&&mode===1)Object.assign(c,{bg:'#e6ebf4',green:'#cfe6d6',water:'#bcd8f4',road:'#8d97ad',main:'#2c3550',b:'#ffffff'});
+ const st={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+ sources:{o:{type:'vector',url:'https://tiles.openfreemap.org/planet'},r:{type:'geojson',data:line(route||[])},k:{type:'geojson',data:camData()}},
+ layers:[{id:'bg',type:'background',paint:{'background-color':c.bg}},
+  L('park','fill','park',{'fill-color':c.green}),
+  L('grass','fill','landcover',{'fill-color':c.green},{filter:['match',['get','class'],['grass','wood'],true,false]}),
+  L('water','fill','water',{'fill-color':c.water}),
+  L('road','line','transportation',{'line-color':c.road,'line-width':w(.6,16)},{filter:['!',major],layout:{'line-cap':'round'}}),
+  L('main','line','transportation',{'line-color':c.main,'line-width':w(2.5,30)},{filter:major,layout:{'line-cap':'round'}}),
+  {id:'route',type:'line',source:'r',paint:{'line-color':'#2a8bf2','line-width':w(5,18)},layout:{'line-cap':'round','line-join':'round'}},
+  L('b3d','fill-extrusion','building',{'fill-extrusion-color':c.b,'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.9},{minzoom:13}),
+  L('rn','symbol','transportation_name',{'text-color':c.t,'text-halo-color':c.h,'text-halo-width':1.5},{layout:{'symbol-placement':'line','text-field':name,'text-font':['Noto Sans Regular'],'text-size':12}}),
+  L('poi','symbol','poi',{'text-color':c.t,'text-halo-color':c.h,'text-halo-width':1.5},{minzoom:15,layout:{'text-field':name,'text-font':['Noto Sans Regular'],'text-size':11}}),
+  L('pl','symbol','place',{'text-color':c.t,'text-halo-color':c.h,'text-halo-width':2},{layout:{'text-field':name,'text-font':['Noto Sans Regular'],'text-size':15}}),
+  {id:'cams',type:'circle',source:'k',paint:{'circle-radius':12,'circle-color':'#ffffff','circle-stroke-color':'#d32f2f','circle-stroke-width':4}},
+  {id:'camv',type:'symbol',source:'k',layout:{'text-field':['get','v'],'text-font':['Noto Sans Regular'],'text-size':12,'text-allow-overlap':true},paint:{'text-color':'#000000'}}]};
+ if(sat){
+  st.sources.s={type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'};
+  st.layers=st.layers.filter(l=>['bg','route','b3d','rn','poi','pl','cams','camv'].includes(l.id));
+  st.layers.splice(1,0,{id:'sat',type:'raster',source:'s'});
+  st.layers.find(l=>l.id==='b3d').paint['fill-extrusion-opacity']=.35;
+ }
+ if(nav){const at=st.layers.findIndex(l=>l.id==='main'),opt={filter:['match',['get','class'],['motorway','trunk','primary','secondary'],true,false]};
+  if(at>=0){st.layers.splice(at,0,L('edge','line','transportation',{'line-color':'#ffffff','line-width':w(3.5,36)},opt));
+   st.layers.splice(at+2,0,L('lane','line','transportation',{'line-color':'#ffffff','line-width':1.5,'line-dasharray':[8,8]},{...opt,minzoom:15}))}}
+ st.sources.car={type:'geojson',data:carData()};
+ st.layers.push({id:'car',type:'fill-extrusion',source:'car',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','t']}});
+ return st;
+}
+const map=new maplibregl.Map({container:'map',style:style(),center:me,zoom:15.6,pitch:62,bearing:-15,maxPitch:75,antialias:true});
+map.once('styledata',()=>$('warn').hidden=true);
+const el=document.createElement('div');el.className='me';
+el.innerHTML='<svg viewBox="0 0 46 46"><path d="M23 4L40 39 23 31 6 39Z" fill="#2a8bf2" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>';
+map.on('zoom',()=>{if(nav)drawCar()});
+const arrow=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(me).addTo(map);
+const m=(a,b)=>new maplibregl.LngLat(...a).distanceTo(new maplibregl.LngLat(...b));
+const km=d=>d<1000?Math.round(d)+' م':(d/1000).toFixed(1)+' کم';
+function turnIcon(s){const d=s.maneuver.modifier||'';return s.maneuver.type==='arrive'?'●':d.includes('left')?'↰':d.includes('right')?'↱':d==='uturn'?'↶':'↑'}
+let started=false,by='car',busy=false;
+function update(){
+ if(!route)return;
+ let i=0,best=1e9;route.forEach((p,k)=>{const d=m(p,me);if(d<best){best=d;i=k}});
+ if(!started)i=0;
+ else if(best>60&&!busy){go(dest.to,true);return}
+ const total=cum[cum.length-1]||1,done=cum[i],left=total-done,sec=left/total*dest.time;
+ let at=0,n=0;while(n<steps.length-1&&done>=at+steps[n].distance-5){at+=steps[n].distance;n++}
+ const nx=steps[Math.min(n+1,steps.length-1)],togo=Math.max(0,at+steps[n].distance-done);
+ $('dist').textContent=turnIcon(nx)+' '+km(togo);$('next').textContent=nx.name||'ڕێگای داهاتوو';
+ $('eta').textContent=Math.ceil(sec/60)+' خولەک';
+ $('sum').textContent=km(left)+'، گەیشتن '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ map.getSource('r')?.setData(line(route.slice(i)));
+ if(started&&m(me,dest.to)<25){started=false;setNav(false);$('dist').textContent='گەیشتیت';$('next').textContent='';$('go').hidden=true}
+}
+async function go(to,again){
+ busy=true;$('sum').textContent='ڕێگا دەدۆزرێتەوە...';
+ try{
+  const j=await(await fetch(`https://routing.openstreetmap.de/routed-${by}/route/v1/driving/${me};${to}?overview=full&geometries=geojson&steps=true`)).json();
+  const x=j.routes[0];route=x.geometry.coordinates;steps=x.legs[0].steps;dest={time:x.duration,to};
+  cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]+m(route[i-1],route[i]));
+  pin?.remove();pin=new maplibregl.Marker({color:'#e5484d'}).setLngLat(to).addTo(map);
+  if(!again){started=false;follow=false;
+   const b=route.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(route[0],route[0]));
+   map.fitBounds(b,{padding:{top:170,bottom:200,left:40,right:90},pitch:0,bearing:0})}
+  $('go').hidden=false;$('start').textContent=started?'وەستان':'دەست پێ بکە';update();
+ }catch(e){$('sum').textContent='ڕێگا نەدۆزرایەوە. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدە.'}
+ setTimeout(()=>busy=false,8000);
+}
+function mode_(v){if(started){started=false;setNav(false)}by=v;$('car').className=v==='car'?'on':'';$('foot').className=v==='foot'?'on':'';if(dest&&route){started=false;go(dest.to)}}
+$('car').onclick=()=>mode_('car');$('foot').onclick=()=>mode_('foot');mode_('car');
+$('start').onclick=async()=>{
+ if(started){started=false;setNav(false);$('start').textContent='دەست پێ بکە';return}
+ if(!fixed){locate();$('sum').textContent='سەرەتا ڕێگە بە Location بدە';return}
+ await go(dest.to,true);started=true;follow=true;$('start').textContent='وەستان';setNav(true);
+  map.easeTo({center:me,zoom:18,pitch:68});update();
 };
-var ALL = ['dash','pos','sales','products','purchase','expenses','acc','hr'];
-var SV = {
-  log:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
-  roles:'<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-  dash:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
-  pos:'<path d="M3 4h2.2l2.3 10.6a1 1 0 001 .8h8.7a1 1 0 001-.8L20 8H6.2"/><circle cx="9.5" cy="19.2" r="1.3"/><circle cx="16.8" cy="19.2" r="1.3"/>',
-  sales:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
-  products:'<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
-  purchase:'<path d="M2.5 6.5h11.5v9.5H2.5zM14 10h4l3 3v3h-7"/><circle cx="6.5" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/>',
-  expenses:'<path d="M3 8h15a3 3 0 013 3v7a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 8l2.5-3.5H16"/><circle cx="16.5" cy="14.5" r="1.2"/>',
-  acc:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  users:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
-  hr:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>'
+function move(p,kmh){
+ const b=Math.atan2((p[0]-me[0])*Math.cos(p[1]*Math.PI/180),p[1]-me[1])*180/Math.PI,turned=m(me,p)>3;
+ me=p;arrow.setLngLat(p);if(turned){arrow.setRotation(b);hd=b}drawCar();
+ $('kmh').textContent=Math.round(kmh);
+ if(follow)map.easeTo({center:p,bearing:turned?b:map.getBearing(),zoom:started?18:map.getZoom(),padding:{top:started?innerHeight*.35:0},duration:900,easing:t=>t});update();
+}
+// metrî şeqam : xêrayî (km/h) - lera bîgore
+const LIMIT={30:30,40:40,60:60,100:80,120:80,150:80};
+function roadName(){
+ if(!map.getSource('o'))return '';
+ const o=map.project(me),mpp=m(me,map.unproject([o.x+100,o.y]).toArray())/100;
+ let best=35,name='';
+ for(const f of map.querySourceFeatures('o',{sourceLayer:'transportation_name'})){
+  const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  const kx=111320*Math.cos(me[1]*Math.PI/180),ky=110540;
+  for(const l of ls)for(let i=1;i<l.length;i++){
+   const ax=(l[i-1][0]-me[0])*kx,ay=(l[i-1][1]-me[1])*ky,dx=(l[i][0]-me[0])*kx-ax,dy=(l[i][1]-me[1])*ky-ay;
+   const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+t*dx,ay+t*dy);
+   const q=f.properties,n=[q['name:ckb'],q['name:ku'],q.name,q['name:latin']].filter(Boolean).join(' / ');
+   if(d<best&&n){best=d;name=n}
+  }
+ }
+ return name;
+}
+fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json];node[highway=speed_camera](35.95,43.75,36.45,44.30);out;'))
+ .then(x=>x.json()).then(j=>{cams=j.elements.map(n=>({c:[n.lon,n.lat],v:parseInt(n.tags?.maxspeed)||0}));map.getSource('k')?.setData(camData())})
+ .catch(()=>camNote='کامێراکان بار نەبوون');
+map.once('styledata',()=>map.getSource('k')?.setData(camData()));
+let warn=false,audio=null,last=0;
+function unlock(){audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}
+document.addEventListener('touchend',unlock);document.addEventListener('click',unlock);
+function beep(){
+ if(!audio||Date.now()-last<2500)return;last=Date.now();
+ for(let i=0;i<4;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.18;
+  o.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.linearRampToValueAtTime(0,t+.12);
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.13)}
+}
+function watchRoad(){
+ const n=roadName(),latin=n.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+ const w=latin.match(/(?<!\d)(150|120|100|60|40|30)\s*(m|م)/i),lim=w?LIMIT[w[1]]:null;
+ $('street').textContent=n.split(' / ')[0];$('street').hidden=!n;
+ let d=300,cam=null;for(const x of allCams()){const k=m(me,x.c);if(k<d){d=k;cam=x}}
+ const max=(fixed&&cam?.v)||lim,v=+$('kmh').textContent;
+ $('limit').textContent=max||'—';
+ // le 5 km pêş sinûr dest pê dekat, le 10 km xwarewe dewestêt
+ warn=!!max&&fixed&&(v>=max-5||(warn&&v>max-10));
+ $('speed').classList.toggle('over',warn);$('red').hidden=!warn;
+ if(warn)beep();
+ let text=camNote;
+ if(fixed&&cam)text='کامێرا لە '+Math.round(d)+' م';else if(fixed&&w&&w[1]==='120')text='120 مەتری: کامێرای خاڵ بۆ خاڵ';
+ $('alert').hidden=!text;$('alert').textContent=text;
+}
+setInterval(watchRoad,1000);
+function locate(){
+ follow=true;
+ if(!navigator.geolocation){$('sum').textContent='GPS بەردەست نییە';return}
+ if(watch!==null){if(fixed)move(me,0);return}
+ $('sum').textContent='شوێنەکەت دەدۆزرێتەوە...';
+ watch=navigator.geolocation.watchPosition(g=>{
+  const p=[g.coords.longitude,g.coords.latitude];acc=Math.round(g.coords.accuracy);
+  if(!fixed){fixed=true;me=p;arrow.setLngLat(p);map.jumpTo({center:p,zoom:17})}
+  move(p,(g.coords.speed||0)*3.6);
+  if(!route)$('sum').textContent='وردی شوێن: '+acc+' م';
+ },()=>{navigator.geolocation.clearWatch(watch);watch=null;$('sum').textContent='ڕێگە بە Location بدە و دووبارە «شوێنم» دابگرە'},{enableHighAccuracy:true,maximumAge:0});
+}
+$('gps').onclick=()=>locate();
+map.on('dragstart',()=>follow=false);
+map.once('styledata',locate);
+$('theme').onclick=()=>{mode=(mode+1)%3;map.setStyle(style());$('theme').textContent=['تاریک','ڕووناک','مانگی'][mode]};
+$('tilt').onclick=()=>{const flat=map.getPitch()>20;map.easeTo({pitch:flat?0:62});$('tilt').textContent=flat?'2D':'3D'};
+$('stop').onclick=()=>{started=false;setNav(false);dest=null;$('go').hidden=true;route=null;pin?.remove();map.getSource('r').setData(line([]));$('street').hidden=true;
+ $('dist').textContent='هەولێر';$('next').textContent='کرتە لەسەر نەخشە بکە بۆ دیاریکردنی شوێن';$('eta').textContent='نەخشەی هەولێر';$('sum').textContent='شوێنێک هەڵبژێرە'};
+$('add').onclick=()=>{adding=!adding;$('add').textContent=adding?'کرتە بکە':'+ کامێرا'};
+map.on('click',e=>{$('search').hidden=true;
+ const p=e.lngLat.toArray();
+ if(adding){const v=prompt('خێرایی کامێرا (کم/کاتژمێر)','60');if(v!==null){mine.push({c:p,v:parseInt(v)||0});saveMine()}adding=false;$('add').textContent='+ کامێرا';return}
+ const i=mine.findIndex(x=>{const q=map.project(x.c);return Math.hypot(q.x-e.point.x,q.y-e.point.y)<18});
+ if(i>=0){if(confirm('ئەم کامێرایە بسڕدرێتەوە؟')){mine.splice(i,1);saveMine()}return}
+ go(e.lngLat.toArray())});
+$('find').onclick=()=>{$('search').hidden=!$('search').hidden;if(!$('search').hidden)$('q').focus()};
+$('q').onkeydown=async e=>{
+ if(e.key!=='Enter'||!$('q').value.trim())return;$('res').textContent='...';
+ try{
+  const a=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&bounded=1&viewbox=43.85,36.32,44.18,36.06&q='+encodeURIComponent($('q').value))).json();
+  $('res').textContent=a.length?'':'هیچ نەدۆزرایەوە. ناوێکی تر تاقی بکەرەوە.';
+  a.forEach(x=>{const b=document.createElement('button');b.textContent=x.display_name.split(',').slice(0,3).join(',');
+   b.onclick=()=>{$('search').hidden=true;go([+x.lon,+x.lat])};$('res').append(b)});
+ }catch(err){$('res').textContent='گەڕان سەرکەوتوو نەبوو'}
 };
-function ico(k){
-  return '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (SV[k] || '') + '</svg>';
-}
-var GR = {
-  dash:['#8B6CFF','#5B3FE0'], pos:['#FFB020','#EE5A12'], sales:['#2DD4BF','#0C8F80'],
-  products:['#B565F5','#6D28D9'], purchase:['#5FA8FF','#2159D6'], expenses:['#FF8080','#D42A2A'],
-  acc:['#3EDC9C','#07915F'], hr:['#FF7DBA','#CC2A7A'], users:['#A5B4C6','#4B5A6E'], roles:['#F6C945','#C98A00'],
-  log:['#7DD3FC','#0369A1'], settings:['#8FA3B8','#4A5D72']
-};
-var C = {
-  products:{f:['بەرهەم','بڕ','نرخی فرۆشتن'],n:[1,2],tl:'نرخی کۆگا',tot:function(r){return r[1]*r[2]}},
-  purchase:{f:['دابینکەر','بەرهەم','بڕ','نرخی کڕین','نرخی فرۆشتن'],n:[2,3,4],tl:'کۆ',tot:function(r){return r[2]*r[3]}},
-  expenses:{f:['بابەت','بڕ'],n:[1],tl:'بڕ',tot:function(r){return r[1]}},
-  hr:{f:['ناو','پلە','مووچە'],n:[2],tl:'مووچە',tot:function(r){return r[2]}}
-};
-
-function defaultState() {
-  return {
-    roles: [{n:'admin', a:[]}, {n:'cashier', a:['pos']}, {n:'کۆگا', a:['products']}, {n:'موحاسیب', a:['acc','sales','expenses']}],
-    cashiers: [],
-    returnCodeHash: '',
-    products: [], sales: [], purchase: [], expenses: [], hr: [], log: [],
-    cfg: { name: 'ROVER', labels: {}, colors: {}, rc: { title: 'ROVER', sub: '', foot: 'سوپاس بۆ سەردانەکەت!', width: '76mm', size: '12px', logo: '' } }
-  };
-}
-
-var D = defaultState();
-var me = null; // { id, ownerId, email, name, role }
-var cur = 'home', cart = {}, note = '', activeCashier = null, shiftStartTs = 0, root = document.getElementById('root');
-
-async function hashPin(pin) {
-  var txt = 'rover-salt-' + String(pin);
-  if (window.crypto && window.crypto.subtle) {
-    var buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
-    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
-  }
-  var h = 2166136261;
-  for (var i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(16);
-}
-function cashier24hStats(name) {
-  var cut = Date.now() - 86400000, tot = 0, cnt = 0;
-  D.sales.forEach(function(v){
-    if (!v.ret && v.u === name && v.ts && v.ts >= cut) { tot += v.total; cnt++; }
-  });
-  return { total: tot, count: cnt };
-}
-function cashierShiftStats(name) {
-  var tot = 0, cnt = 0;
-  D.sales.forEach(function(v){
-    if (!v.ret && v.u === name && v.ts && v.ts >= shiftStartTs) { tot += v.total; cnt++; }
-  });
-  return { total: tot, count: cnt };
-}
-function readImg(f, cb) {
-  var r = new FileReader();
-  r.onload = function(){
-    var im = new Image();
-    im.onload = function(){
-      var sc = Math.min(1, 180 / Math.max(im.width, im.height));
-      var c = document.createElement('canvas');
-      c.width = Math.round(im.width * sc);
-      c.height = Math.round(im.height * sc);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      cb(c.toDataURL('image/jpeg', 0.72));
-    };
-    im.onerror = function(){ cb(''); };
-    im.src = r.result;
-  };
-  r.readAsDataURL(f);
-}
-function defaultRcTpl() {
-  return "{لۆگۆ}\n"
-    + ((D.cfg && D.cfg.name) || 'ROVER') + "\n"
-    + "---\n"
-    + "ژمارەی وەسڵ: {ژمارە}\n"
-    + "کات: {کات}\n"
-    + "کاشێر: {کاشێر}\n"
-    + "---\n"
-    + "{بابەتەکان}\n"
-    + "===\n"
-    + "کۆی گشتی: {کۆی_گشتی}\n"
-    + "---\n"
-    + "سوپاس بۆ سەردانەکەت!";
-}
-function getRcCfg() {
-  if (!D.cfg.rc) D.cfg.rc = { width: '76mm', size: '12px', align: 'right', logo: '', tpl: defaultRcTpl() };
-  if (typeof D.cfg.rc.tpl !== 'string' || !D.cfg.rc.tpl.trim()) D.cfg.rc.tpl = defaultRcTpl();
-  return D.cfg.rc;
-}
-function receiptHTML(v) {
-  var rc = getRcCfg();
-  var sz = rc.size || '12px';
-  var w = rc.width || '76mm';
-  var al = rc.align || 'right';
-  var lines = rc.tpl.split(/\r?\n/);
-  var itemsTable = '<table style="width:100%;border-collapse:collapse;min-width:0;font-size:.92em;margin:4px 0">'
-    + '<tr><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">بابەت</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">بڕ</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">نرخ</th><th style="padding:4px 2px;border-bottom:1px solid #000;text-align:right;background:transparent;color:#000">کۆ</th></tr>'
-    + v.items.map(function(x){
-      return '<tr><td style="padding:4px 2px;border-bottom:1px dotted #999;white-space:normal">' + esc(x[0]) + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + x[1] + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + fmt(x[2]) + '</td><td style="padding:4px 2px;border-bottom:1px dotted #999">' + fmt(x[1]*x[2]) + '</td></tr>';
-    }).join('') + '</table>';
-
-  var body = lines.map(function(raw){
-    var ln = raw.trim();
-    if (ln === '---') return '<div style="border-top:1px dashed #000;margin:6px 0"></div>';
-    if (ln === '===') return '<div style="border-top:3px double #000;margin:6px 0"></div>';
-    if (ln === '___') return '<div style="border-top:1px solid #000;margin:6px 0"></div>';
-    if (ln === '{لۆگۆ}') {
-      return rc.logo ? '<img src="' + rc.logo + '" alt="" style="display:block;max-width:64px;max-height:64px;margin:0 auto 6px;border-radius:8px;object-fit:contain">' : '';
-    }
-    if (ln === '{بابەتەکان}') return itemsTable;
-    var out = esc(raw)
-      .replace(/\{لۆگۆ\}/g, '')
-      .replace(/\{ژمارە\}/g, '<b>#' + v.id + '</b>')
-      .replace(/\{کات\}/g, esc(v.d))
-      .replace(/\{کاشێر\}/g, esc(v.u))
-      .replace(/\{کۆی_گشتی\}/g, '<b>' + fmt(v.total) + '</b>')
-      .replace(/\{بابەتەکان\}/g, itemsTable);
-    return '<div style="text-align:' + al + ';min-height:1em;white-space:pre-wrap">' + out + '</div>';
-  }).join('');
-
-  return '<div style="width:' + w + ';max-width:100%;margin:0 auto;font-size:' + sz + ';color:#000;background:#fff;padding:10px;border-radius:8px;direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif">' + body + '</div>';
-}
-function printReceipt(v) {
-  if (!v) return;
-  document.getElementById('print-receipt').innerHTML = receiptHTML(v);
-  setTimeout(function(){ window.print(); }, 80);
-}
-function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function fmt(n){return Number(n).toLocaleString('en-US')}
-function sum(k){return D[k].reduce(function(a,r){return a+C[k].tot(r)},0)}
-function sSales(){return D.sales.reduce(function(a,i){return a+(i.ret?0:i.total)},0)}
-function L(k){return (D.cfg.labels && D.cfg.labels[k]) || T[k]}
-function applyCfg(){
-  var cfg = D.cfg || {};
-  try {
-    if (me) localStorage.setItem('rover-global-cfg', JSON.stringify(cfg));
-    else {
-      var saved = localStorage.getItem('rover-global-cfg');
-      if (saved) cfg = Object.assign({}, cfg, JSON.parse(saved));
-    }
-  } catch (e) {}
-  var st = document.documentElement.style;
-  ['pri','sun','bg','sf','side'].forEach(function(x){
-    if (cfg && cfg[x]) st.setProperty('--' + x, cfg[x]);
-    else st.removeProperty('--' + x);
-  });
-}
-applyCfg();
-function setCurTab(k){
-  cur = k;
-  try { localStorage.setItem('rover-cur-tab', k); } catch (e) {}
-  try { history.replaceState(null, '', '#' + k); } catch (e) {}
-}
-function isAdm(){return me && me.role === 'admin'}
-function roleObj(){return D.roles.filter(function(x){return x.n === me.role})[0]}
-function tabsFor(){
-  if (isAdm()) return ['home'].concat(ALL, ['roles','log','users','settings']);
-  var r = roleObj();
-  return ALL.filter(function(k){return r && r.a.indexOf(k) > -1});
-}
-
-// پاشەکەوتکردن لە Supabase (ئەگەر بەسترابێتەوە) یان لە localStorage
-async function resolveProfile(u) {
-  var email = (u.email || '').toLowerCase();
-  var info = {
-    id: u.id,
-    ownerId: u.id,
-    email: u.email,
-    name: (u.user_metadata && u.user_metadata.full_name) || email.split('@')[0],
-    role: 'admin'
-  };
-  if (sbClient && email) {
-    try {
-      var emp = await sbClient.from('employees').select('owner_id, full_name, role').ilike('email', email).maybeSingle();
-      if (emp.data) {
-        info.ownerId = emp.data.owner_id;
-        info.name = emp.data.full_name || info.name;
-        info.role = emp.data.role || 'cashier';
-      }
-    } catch (e) {}
-  }
-  return info;
-}
-
-function showSbMsg(txt, isErr) {
-  var old = document.getElementById('sb-toast');
-  if (old) old.remove();
-  var d = document.createElement('div');
-  d.id = 'sb-toast';
-  d.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99;padding:8px 14px;border-radius:10px;font:600 13px Vazirmatn,sans-serif;color:#fff;background:' + (isErr ? '#C8402F' : '#1F7A5C') + ';box-shadow:0 4px 14px rgba(0,0,0,.25)';
-  d.textContent = txt;
-  document.body.appendChild(d);
-  setTimeout(function(){ if (d.parentNode) d.remove(); }, 4500);
-}
-
-async function save() {
-  var wid = me ? me.ownerId : 'guest';
-  try { localStorage.setItem('rover-sb-cache-' + wid, JSON.stringify(D)); } catch (e) {}
-  if (sbClient && me) {
-    try {
-      var res = await sbClient.from('workspace_data').upsert({
-        user_id: me.ownerId,
-        data: D,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
-      if (res && res.error) showSbMsg('هەڵەی Supabase: ' + res.error.message, true);
-    } catch (e) {
-      showSbMsg('هەڵە لە پەیوەندی Supabase', true);
-    }
-  }
-}
-
-async function loadUserData() {
-  var wid = me ? me.ownerId : 'guest';
-  if (sbClient && me) {
-    try {
-      var res = await sbClient.from('workspace_data').select('data').eq('user_id', me.ownerId).maybeSingle();
-      if (res.data && res.data.data) {
-        D = Object.assign(defaultState(), res.data.data);
-        return;
-      }
-      if (!res.error && me && me.id === me.ownerId) {
-        await save();
-      }
-    } catch (e) {}
-  }
-  try {
-    var cached = localStorage.getItem('rover-sb-cache-' + wid);
-    if (cached) D = Object.assign(defaultState(), JSON.parse(cached));
-  } catch (e) {}
-}
-
-function lg(a, d) {
-  D.log.push({ t: new Date().toLocaleString('en-GB'), u: me ? me.name : '-', a: a, d: d || '' });
-  save();
-}
-
-// =========================================================
-// 4) چوونەژوورەوە و خۆتۆمارکردن لە ڕێگەی Supabase Auth
-// =========================================================
-function loginView(err) {
-  var notConfigured = !sbClient;
-  root.innerHTML = '<div class="login">'
-    + '<div style="width:100%;max-width:390px;display:flex;justify-content:center">' + themeBarHTML() + '</div>'
-    + '<div class="card">'
-    + '<div class="brand" style="color:var(--pri)"><span class="logo" style="background:var(--pri);color:var(--pri-ink)">  </span> ROVER</div>'
-    + (notConfigured
-        ? '<div class="msg" style="font-size:13px">تێبینی: هێشتا SUPABASE_URL و SUPABASE_ANON_KEY لە ناو کۆدەکەدا دانەنراون.</div>'
-        : '<span class="badge-lock"> بەخێر بێیت      </span>')
-    + '<b>چوونەژوورەوە</b>'
-    + '<form id="auth-form" style="display:grid;gap:10px">'
-    + '<input name="email" type="email" dir="ltr" placeholder="ئەژمارەکەت " autocomplete="email" required>'
-    + '<input name="pass" type="password" placeholder="وشەی نهێنی" autocomplete="current-password" minlength="6" required>'
-    + '<div class="err">' + (err || '') + '</div>'
-    + '<button class="btn" type="submit">چوونەژوورەوە</button>'
-    + '</form></div></div>';
-
-  document.getElementById('auth-form').onsubmit = async function (e) {
-    e.preventDefault();
-    var email = e.target.email.value.trim();
-    var pass = e.target.pass.value;
-
-    if (!sbClient) {
-      return loginView('تکایە سەرەتا SUPABASE_URL و SUPABASE_ANON_KEY لە سەرەتای <script> دابنێ.');
-    }
-
-    try {
-      var res = await sbClient.auth.signInWithPassword({ email: email, password: pass });
-      if (res.error) return loginView('ئیمەیڵ یان وشەی نهێنی هەڵەیە.');
-      if (!res.data.user) return loginView('نەتوانرا بچیتە ژوورەوە.');
-
-      var u = res.data.user;
-      me = await resolveProfile(u);
-      await loadUserData();
-      applyCfg();
-      lg('چوونەژوورەوە', 'ڕۆڵ: ' + me.role);
-      setCurTab('home');
-      home();
-    } catch (ex) {
-      loginView('هەڵە لە پەیوەندیکردن بە ');
-    }
-  };
-}
-
-async function logout() {
-  if (sbClient) { try { await sbClient.auth.signOut(); } catch (e) {} }
-  me = null;
-  activeCashier = null;
-  D = defaultState();
-  loginView();
-}
-
-// =========================================================
-// 5) ڕووکاری سەرەکی و بەشەکان
-// =========================================================
-function home() {
-  setCurTab('home');
-  var allowed = tabsFor();
-  var visible = isAdm() ? allowed.filter(function(k){return k !== 'home'}) : ALL;
-  var t = visible.map(function(k){
-    var g = GR[k] || ['#1F7A5C','#10241D'];
-    return '<button data-k="'+k+'"><i class="ic" style="background:linear-gradient(150deg,'+g[0]+','+g[1]+')">'+ico(k)+'</i><span>'+esc(L(k))+'</span></button>';
-  }).join('');
-  root.innerHTML = '<div class="home"><div class="ht"><span>'+esc(me.name)+' <small style="opacity:.7">('+esc(me.role)+')</small></span><div class="tb-r">'+themeBarHTML()+'<button class="ghost" id="hout">دەرچوون</button></div></div><div class="ag" id="ag">'+t+'</div></div>';
-  document.getElementById('hout').onclick = logout;
-  document.getElementById('ag').onclick = function(e){
-    var b = e.target.closest('button');
-    if (b) { setCurTab(b.getAttribute('data-k')); note = ''; shell(); }
-  };
-}
-
-function shell() {
-  var br = '<div class="brand"><span class="logo">R</span><span>'+esc(D.cfg.name)+'</span></div>';
-  root.innerHTML = '<div class="app"><div class="tb"><div class="row"><button class="back-btn" id="btn-back-home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg> گەڕانەوە</button>'+br+'</div><div class="tb-r">'+themeBarHTML()+'<button class="ghost" id="out2">دەرچوون</button></div></div><main id="app"></main></div>';
-  document.getElementById('btn-back-home').onclick = function(){ home(); };
-  document.getElementById('out2').onclick = logout;
-  draw();
-}
-
-function draw() {
-  if (!isAdm() && tabsFor().indexOf(cur) < 0) {
-    var roleKu = me.role === 'cashier' ? 'کاشێریت' : (me.role + 'ـیت');
-    document.getElementById('app').innerHTML = '<h2>'+esc(L(cur))+'</h2><div class="card empty" style="padding:36px 20px;font-size:17px;font-weight:700;color:var(--acc)">ببوورە، تۆ '+esc(roleKu)+' نابێت تۆ بچیتە ژوورەوە.</div>';
-    return;
-  }
-  var f = {dash:dash, pos:pos, sales:sales, products:prodV, acc:acc, users:usersV, roles:rolesV, log:logV, settings:setV};
-  (f[cur] || function(){mod(cur)})();
-}
-
-function dash() {
-  var s=sSales(), c=sum('purchase')+sum('expenses')+sum('hr'), p=s-c, mx=Math.max(s,c,1), low=D.products.filter(function(x){return x[1]<10}).length;
-  document.getElementById('app').innerHTML = '<h2>سڵاو، '+esc(me.name)+'</h2><div class="hero"><small>قازانجی خاوێن</small><b>'+fmt(p)+'</b>'
-    +'<div class="bar" style="width:'+(s/mx*100)+'%;background:var(--pri);color:var(--pri-ink)"><span>فرۆشتن</span><span>'+fmt(s)+'</span></div>'
-    +'<div class="bar" style="width:'+(c/mx*100)+'%;background:var(--acc);color:#fff"><span>تێچوو</span><span>'+fmt(c)+'</span></div></div>'
-    +'<div class="grid"><div class="card kpi"><small>فاکتوور</small><b>'+D.sales.length+'</b></div>'
-    +'<div class="card kpi"><small>نرخی کۆگا</small><b>'+fmt(sum('products'))+'</b></div>'
-    +'<div class="card kpi '+(low?'neg':'')+'"><small>بەرهەمی کەمبووە</small><b>'+low+'</b></div>'
-    +'<div class="card kpi"><small>کارمەند</small><b>'+D.hr.length+'</b></div></div>';
-}
-
-function returnView(sellerName) {
-  var appEl = document.getElementById('app');
-  var recent = D.sales.slice().reverse().slice(0, 30);
-  var rowsHtml = recent.length
-    ? '<div class="tw" style="margin-top:14px"><table><tr><th>#</th><th>کات</th><th>کاشێر</th><th>بەرهەمەکان</th><th>کۆ</th><th>دۆخ</th></tr>'
-      + recent.map(function(v){
-        return '<tr data-rinv="'+v.id+'" style="cursor:pointer;'+(v.ret?'opacity:.5':'')+'">'
-          + '<td><b>#'+v.id+'</b></td><td>'+esc(v.d)+'</td><td>'+esc(v.u)+'</td>'
-          + '<td>'+esc(v.items.map(function(x){return x[0]+' ×'+x[1]}).join('، '))+'</td>'
-          + '<td><b>'+fmt(v.total)+'</b></td>'
-          + '<td>'+(v.ret?'<span style="color:var(--acc)">گەڕێنراوەتەوە</span>':'<span style="color:var(--ok)">تۆمارکراو</span>')+'</td></tr>';
-      }).join('') + '</table></div>'
-    : '<div class="card empty" style="margin-top:14px">هێشتا هیچ فاکتوورێک نییە.</div>';
-
-  appEl.innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:12px">'
-    + '<h2 style="margin:0">گەڕانەوەی بابەت</h2>'
-    + '<button class="ghost" id="btn-ret-back">گەڕانەوە بۆ فرۆشگا POS</button>'
-    + '</div>'
-    + '<div class="card" style="display:grid;gap:12px">'
-    + '<small>ژمارەی فاکتوور بنووسە (یان لە خشتەکەی خوارەوە دەستی لێ بدە) و کۆدی گەڕانەوە داخڵ بکە:</small>'
-    + '<form id="pos-ret-form" class="f" style="margin-bottom:0">'
-    + '<input id="ret-inv-input" name="inv" type="number" min="1" placeholder="ژمارەی فاکتوور (#)" required>'
-    + '<input name="rcode" type="password" placeholder="کۆدی گەڕانەوە" required>'
-    + '<button class="btn" style="background:var(--acc);color:#fff">پشتڕاستکردنەوەی گەڕانەوە</button>'
-    + '</form><div class="err" id="pos-ret-err"></div></div>'
-    + rowsHtml;
-
-  document.getElementById('btn-ret-back').onclick = function(){ pos(); };
-  appEl.querySelectorAll('tr[data-rinv]').forEach(function(tr){
-    tr.onclick = function(){
-      document.getElementById('ret-inv-input').value = tr.getAttribute('data-rinv');
-    };
-  });
-  document.getElementById('pos-ret-form').onsubmit = async function(e){
-    e.preventDefault();
-    var errEl = document.getElementById('pos-ret-err');
-    if (!D.returnCodeHash) { errEl.textContent = 'کۆدی گەڕانەوە لە بەشی پاسۆردەکان دانەنراوە!'; return; }
-    var h = await hashPin(e.target.rcode.value);
-    if (h !== D.returnCodeHash) { errEl.textContent = 'کۆدی گەڕانەوە هەڵەیە!'; return; }
-    var id = +e.target.inv.value;
-    var inv = D.sales.filter(function(v){ return v.id === id; })[0];
-    if (!inv) { errEl.textContent = 'فاکتووری #' + id + ' نەدۆزرایەوە.'; return; }
-    if (inv.ret) { errEl.textContent = 'ئەم فاکتوورە پێشتر گەڕێنراوەتەوە.'; return; }
-    inv.items.forEach(function(x){
-      var pr = D.products.filter(function(q){ return q[0] === x[0]; })[0];
-      if (pr) pr[1] += x[1];
-    });
-    inv.ret = true;
-    lg('گەڕانەوە لە POS', 'فاکتوور #' + id + ' · ' + sellerName);
-    note = 'فاکتووری #' + id + ' بە سەرکەوتوویی گەڕێنرایەوە.';
-    save();
-    pos();
-  };
-}
-
-function pos() {
-  var appEl = document.getElementById('app');
-  if (!D.cashiers) D.cashiers = [];
-  if (!isAdm() && !activeCashier) {
-    if (!D.cashiers.length) {
-      appEl.innerHTML = '<h2>فرۆشگا POS</h2><div class="card empty">هێشتا هیچ ئەژمارێکی کاشێر لەلایەن بەڕێوەبەرەوە زیاد نەکراوە.</div>';
-      return;
-    }
-    var cards = D.cashiers.map(function(c, idx){
-      var st24 = cashier24hStats(c.name);
-      var lc = c.lastClose ? ('کۆتا داخستن: ' + esc(c.lastClose.time) + ' · ' + fmt(c.lastClose.total)) : 'هێشتا شفت دانەخراوە';
-      return '<button type="button" class="card" data-cidx="'+idx+'" style="text-align:right;cursor:pointer;display:grid;gap:6px">'
-        + '<div class="row" style="justify-content:space-between"><b style="font-size:17px">' + esc(c.name) + '</b><span class="badge-lock">🔒 پاسۆرد</span></div>'
-        + '<small>فرۆشتنی ٢٤ کاتژمێری ڕابردوو: <b>' + fmt(st24.total) + '</b> (' + st24.count + ' فاکتوور)</small>'
-        + '<small>' + lc + '</small>'
-        + '</button>';
-    }).join('');
-    appEl.innerHTML = '<h2>هەڵبژاردنی ئەژماری کاشێر</h2>'
-      + '<div id="cashier-grid" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">' + cards + '</div>'
-      + '<div id="cashier-pin-box" class="card" style="display:none;max-width:360px;margin-top:16px">'
-      + '<b id="pin-title"></b>'
-      + '<form id="pin-form" style="display:grid;gap:10px;margin-top:10px">'
-      + '<input name="pin" type="password" placeholder="وشەی نهێنی کاشێر بنووسە" required>'
-      + '<div class="err" id="pin-err"></div>'
-      + '<button class="btn" type="submit">چوونە ناو فرۆشگا</button>'
-      + '</form></div>';
-
-    var pickedIdx = -1;
-    document.getElementById('cashier-grid').onclick = function(e){
-      var b = e.target.closest('button[data-cidx]');
-      if (!b) return;
-      pickedIdx = +b.getAttribute('data-cidx');
-      document.getElementById('pin-title').textContent = 'چوونەژوورەوە وەک: ' + D.cashiers[pickedIdx].name;
-      document.getElementById('pin-err').textContent = '';
-      document.getElementById('cashier-pin-box').style.display = 'block';
-      document.querySelector('#pin-form input[name="pin"]').focus();
-    };
-    document.getElementById('pin-form').onsubmit = async function(e){
-      e.preventDefault();
-      if (pickedIdx < 0) return;
-      var c = D.cashiers[pickedIdx];
-      var h = await hashPin(e.target.pin.value);
-      if (h !== c.hash) {
-        document.getElementById('pin-err').textContent = 'وشەی نهێنی هەڵەیە!';
-        return;
-      }
-      activeCashier = c;
-      shiftStartTs = Date.now();
-      lg('چوونەژوورەوەی کاشێر', c.name);
-      pos();
-    };
-    return;
-  }
-
-  var sellerName = activeCashier ? activeCashier.name : me.name;
-  var st24 = cashier24hStats(sellerName);
-  var lcText = (activeCashier && activeCashier.lastClose)
-    ? ('کۆتا داخستن: ' + esc(activeCashier.lastClose.time) + ' (' + fmt(activeCashier.lastClose.total) + ')')
-    : 'شفتی کراوە';
-
-  var banner = '<div class="card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">'
-    + '<div><b>کاشێر: ' + esc(sellerName) + '</b><small>فرۆشتنی ٢٤ کاتژمێر: <b>' + fmt(st24.total) + '</b> (' + st24.count + ' فاکتوور) · ' + lcText + '</small></div>'
-    + '<div class="row" style="flex-wrap:wrap">'
-    + '<button class="ghost" id="btn-pos-ret" style="font-size:12px;padding:4px 10px">گەڕانەوەی بابەت</button>'
-    + (activeCashier ? '<button class="del" id="btn-close-shift" style="background:var(--sun);color:var(--sun-ink);font-weight:700;padding:6px 14px">داخستنی شفت و گۆڕینی کاشێر</button>' : '')
-    + '</div></div>';
-
-  appEl.innerHTML = '<h2>فرۆشگا POS</h2>' + banner + (note?'<div class="msg" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>'+esc(note)+'</span>'+(D.sales.length?'<button class="del" id="btn-print-last" style="background:var(--pri);color:#fff;font-weight:700;padding:5px 14px">🖨️ پرێنتکردنی وەسڵ</button>':'')+'</div>':'') + '<div class="pos"><div><input id="q" placeholder="گەڕان..."><div class="pg" id="pg"></div></div><div class="card" id="cart"></div></div>';
-  var pl = document.getElementById('btn-print-last');
-  if (pl) pl.onclick = function(){ printReceipt(D.sales[D.sales.length - 1]); };
-
-  document.getElementById('btn-pos-ret').onclick = function(){
-    returnView(sellerName);
-  };
-  if (activeCashier) {
-    document.getElementById('btn-close-shift').onclick = function(){
-      var sh = cashierShiftStats(activeCashier.name);
-      activeCashier.lastClose = { time: new Date().toLocaleString('en-GB'), total: sh.total, count: sh.count };
-      lg('داخستنی شفتی کاشێر', activeCashier.name + ' · کۆ: ' + fmt(sh.total) + ' (' + sh.count + ' فاکتوور)');
-      activeCashier = null;
-      cart = {};
-      note = '';
-      pos();
-    };
-  }
-  var qi = document.getElementById('q'); qi.oninput = renderPG; renderPG(); renderCart();
-}
-function renderPG() {
-  var q = document.getElementById('q').value.trim(), h = '';
-  D.products.forEach(function(p, i){
-    if (p[1] <= 0) return;
-    if (q && p[0].indexOf(q) < 0) return;
-    h += '<button data-i="'+i+'">'+(p[3]?'<img class="pi" src="'+p[3]+'" alt="">':'<i class="av">'+esc(p[0].charAt(0))+'</i>')+esc(p[0])+'<b>'+fmt(p[2])+'</b><small>کۆگا: '+p[1]+'</small></button>';
-  });
-  var el = document.getElementById('pg');
-  el.innerHTML = h || '<div class="empty">بەرهەم نییە</div>';
-  el.onclick = function(e){
-    var b = e.target.closest('button'); if (!b) return;
-    var i = +b.getAttribute('data-i'), p = D.products[i];
-    if (p && (cart[i]||0) < p[1]) { cart[i] = (cart[i]||0) + 1; renderCart(); }
-  };
-}
-function renderCart() {
-  var h = '<b>سەبەتە</b>', t = 0, ks = Object.keys(cart);
-  ks.forEach(function(i){
-    var p = D.products[i]; if (!p) { delete cart[i]; return; }
-    var q = cart[i]; t += q * p[2];
-    h += '<div class="ln"><span>'+esc(p[0])+'</span><span class="q"><button data-d="-1" data-i="'+i+'">−</button>'+q+'<button data-d="1" data-i="'+i+'">+</button></span><b>'+fmt(q*p[2])+'</b></div>';
-  });
-  if (!ks.length) h += '<div class="empty">بەرهەمێک هەڵبژێرە</div>';
-  h += '<div class="tt"><span>کۆ</span><span>'+fmt(t)+'</span></div><button class="btn pay" id="pay"'+(t?'':' disabled')+'>پارەدان</button>';
-  var el = document.getElementById('cart'); el.innerHTML = h;
-  el.onclick = function(e){
-    var b = e.target;
-    if (b.getAttribute('data-d')) {
-      var i = b.getAttribute('data-i'), q = (cart[i]||0) + +b.getAttribute('data-d');
-      if (q <= 0) delete cart[i]; else if (q <= D.products[i][1]) cart[i] = q;
-      renderCart();
-    }
-    if (b.id === 'pay') {
-      var items = [], tot = 0;
-      Object.keys(cart).forEach(function(i){ var p=D.products[i], q=cart[i]; items.push([p[0],q,p[2]]); tot+=q*p[2]; p[1]-=q; });
-      var id = (D.sales.length ? D.sales[D.sales.length-1].id : 0) + 1;
-      var sUser = activeCashier ? activeCashier.name : me.name;
-      var newSale = { id:id, ts:Date.now(), d:new Date().toLocaleString('en-GB'), u:sUser, items:items, total:tot };
-      D.sales.push(newSale);
-      lg('فرۆشتن', 'فاکتوور #' + id + ' · ' + fmt(tot));
-      cart = {}; note = 'فاکتووری #' + id + ' تۆمار کرا: ' + fmt(tot);
-      pos();
-      printReceipt(newSale);
-    }
-  };
-}
-
-function prodV() {
-  var a = document.getElementById('app');
-  var h = '<h2>' + esc(L('products')) + '</h2>'
-    + '<form class="f" id="pf">'
-    + '<input name="n" placeholder="ناوی بەرهەم" required>'
-    + '<input name="q" type="number" min="0" step="any" placeholder="بڕ" required>'
-    + '<input name="p" type="number" min="0" step="any" placeholder="نرخی فرۆشتن" required>'
-    + '<input name="img" type="file" accept="image/*" title="وێنەی بەرهەم">'
-    + '<button class="btn">زیادکردن</button>'
-    + '</form>';
-  if (!D.products.length) h += '<div class="card empty">هیچ بەرهەمێک نییە. یەکەمیان زیاد بکە.</div>';
-  else {
-    h += '<div class="tw"><table><tr><th>وێنە</th><th>بەرهەم</th><th>بڕ</th><th>نرخی فرۆشتن</th><th>نرخی کۆگا</th><th></th></tr>';
-    D.products.forEach(function(r, i){
-      h += '<tr>'
-        + '<td><label class="thl">' + (r[3] ? '<img class="th" src="'+r[3]+'" alt="">' : '<span class="th">+📷</span>') + '<input type="file" accept="image/*" data-pimg="'+i+'" hidden></label></td>'
-        + '<td><b>' + esc(r[0]) + '</b></td>'
-        + '<td>' + fmt(r[1]) + '</td>'
-        + '<td>' + fmt(r[2]) + '</td>'
-        + '<td><b>' + fmt(r[1] * r[2]) + '</b></td>'
-        + '<td><button class="del" data-i="'+i+'">سڕینەوە</button></td>'
-        + '</tr>';
-    });
-    h += '</table></div><div class="foot">نرخی کۆگا: ' + fmt(sum('products')) + '</div>';
-  }
-  a.innerHTML = h;
-  document.getElementById('pf').onsubmit = function(e){
-    e.preventDefault();
-    var F = e.target.elements;
-    var n = F.n.value.trim(), q = Number(F.q.value||0), pr = Number(F.p.value||0), fl = F.img.files[0];
-    function done(img){
-      D.products.push([n, q, pr, img || '']);
-      lg('زیادکردن · ' + L('products'), n + ' | ' + q + ' | ' + pr);
-      save(); prodV();
-    }
-    if (fl) readImg(fl, done); else done('');
-  };
-  a.onchange = function(e){
-    var t = e.target;
-    if (t.getAttribute('data-pimg') !== null && t.files[0]) {
-      var idx = +t.getAttribute('data-pimg');
-      readImg(t.files[0], function(img){
-        if (img) { D.products[idx][3] = img; save(); prodV(); }
-      });
-    }
-  };
-  a.onclick = function(e){
-    var b = e.target.closest('button[data-i]');
-    if (!b) return;
-    D.products.splice(+b.getAttribute('data-i'), 1);
-    save(); prodV();
-  };
-}
-
-function sales() {
-  var h = '<h2>'+esc(L('sales'))+'</h2>';
-  if (!D.sales.length) h += '<div class="card empty">هێشتا فاکتوور نییە.</div>';
-  else {
-    h += '<div class="tw"><table><tr><th>#</th><th>کات</th><th>کاشێر</th><th>بەرهەمەکان</th><th>کۆ</th><th></th></tr>';
-    D.sales.slice().reverse().forEach(function(v, j){
-      var i = D.sales.length - 1 - j;
-      h += '<tr'+(v.ret?' style="opacity:.55"':'')+'><td>'+v.id+'</td><td>'+esc(v.d)+'</td><td>'+esc(v.u)+'</td><td>'+esc(v.items.map(function(x){return x[0]+' ×'+x[1]}).join('، '))+'</td><td><b>'+fmt(v.total)+'</b></td><td><button class="del" data-pr="'+i+'" style="background:var(--pri);color:#fff">پرێنت</button> '+(v.ret?'گەڕێنراوەتەوە':'<button class="del" data-r="'+i+'">گەڕاندنەوە</button>')+'</td></tr>';
-    });
-    h += '</table></div><div class="foot">کۆی فرۆشتن: '+fmt(sSales())+'</div>';
-  }
-  var a = document.getElementById('app'); a.innerHTML = h;
-  a.querySelectorAll('[data-pr]').forEach(function(b){
-    b.onclick = function(){ printReceipt(D.sales[+b.getAttribute('data-pr')]); };
-  });
-  a.querySelectorAll('[data-r]').forEach(function(b){
-    b.onclick = function(){
-      var v = D.sales[+b.getAttribute('data-r')]; if (!v || v.ret) return;
-      v.items.forEach(function(x){ var p=D.products.filter(function(q){return q[0]===x[0]})[0]; if(p)p[1]+=x[1]; });
-      v.ret = true; lg('گەڕاندنەوە', 'فاکتوور #' + v.id); draw();
-    };
-  });
-}
-
-function acc() {
-  var s=sSales(), a=sum('purchase'), b=sum('expenses'), c=sum('hr'), p=s-a-b-c;
-  document.getElementById('app').innerHTML = '<h2>'+esc(L('acc'))+'</h2><div class="tw"><table>'
-    +'<tr><td>داهات (فرۆشتن)</td><td><b>'+fmt(s)+'</b></td></tr>'
-    +'<tr><td>کڕین</td><td><b>'+fmt(-a)+'</b></td></tr>'
-    +'<tr><td>خەرجی</td><td><b>'+fmt(-b)+'</b></td></tr>'
-    +'<tr><td>مووچە</td><td><b>'+fmt(-c)+'</b></td></tr>'
-    +'<tr><td><b>قازانجی خاوێن</b></td><td><b style="color:var(--'+(p>=0?'ok':'acc')+')">'+fmt(p)+'</b></td></tr>'
-    +'</table></div>';
-}
-
-async function usersV() {
-  var a = document.getElementById('app');
-  if (!isAdm()) { a.innerHTML = '<div class="card empty">تەنها بۆ ئادمین</div>'; return; }
-  a.innerHTML = '<h2>' + esc(L('users')) + '</h2>'
-    + '<div class="card" style="margin-bottom:18px;display:grid;gap:10px">'
-    + '<b>کۆدی گەڕانەوەی بابەت (بۆ بەشی کاشێر POS)</b>'
-    + '<form class="f" id="rcf" style="margin-bottom:0">'
-    + '<input name="rcode" type="password" placeholder="کۆدی نوێی گەڕانەوە بنووسە" required>'
-    + '<button class="btn">پاشەکەوتکردنی کۆدی گەڕانەوە</button>'
-    + '</form>'
-    + '<small id="rc-status">' + (D.returnCodeHash ? '🔒 کۆدی گەڕانەوە دانراوە و پارێزراوە.' : 'هێشتا کۆدی گەڕانەوە دانەنراوە.') + '</small>'
-    + '</div>'
-    + '<div class="msg" style="font-size:13px">لێرە ئیمەیڵ و ڕۆڵی کارمەند زیاد بکە، پاشان هەمان ئیمەیڵ بە وشەی نهێنییەوە لە Supabase (Authentication ← Users) دروست بکە. وشەی نهێنی هەرگیز لێرە پیشان نادرێت.</div>'
-    + '<form class="f" id="uf">'
-    + '<input name="email" type="email" dir="ltr" placeholder="ئیمەیڵی کارمەند" required>'
-    + '<input name="name" placeholder="ناوی کارمەند" required>'
-    + '<select name="role">' + D.roles.map(function(x){ return '<option value="'+esc(x.n)+'">'+esc(x.n)+'</option>'; }).join('') + '</select>'
-    + '<button class="btn">زیادکردنی کارمەند</button>'
-    + '</form><div id="u-list"><div class="card empty">بارکردن...</div></div>';
-
-  async function refreshList() {
-    var box = document.getElementById('u-list');
-    if (!sbClient) { box.innerHTML = '<div class="card empty">Supabase نەبەستراوەتەوە</div>'; return; }
-    var res = await sbClient.from('employees').select('email, full_name, role').eq('owner_id', me.ownerId).order('email');
-    if (res && res.error) {
-      box.innerHTML = '<div class="card err">هەڵەی Supabase: ' + esc(res.error.message) + '</div>';
-      return;
-    }
-    var rows = (res && res.data) || [];
-    if (!rows.length) {
-      box.innerHTML = '<div class="card empty">هێشتا هیچ کارمەندێک زیاد نەکراوە.</div>';
-      return;
-    }
-    box.innerHTML = '<div class="tw"><table><tr><th>ناو</th><th>ئیمەیڵ</th><th>ڕۆڵ</th><th>وشەی نهێنی</th><th></th></tr>'
-      + rows.map(function(r){
-        return '<tr><td><b>' + esc(r.full_name) + '</b></td><td dir="ltr">' + esc(r.email) + '</td>'
-          + '<td><select data-ue="' + esc(r.email) + '">' + D.roles.map(function(x){ return '<option'+(x.n===r.role?' selected':'')+'>'+esc(x.n)+'</option>'; }).join('') + '</select></td>'
-          + '<td><span class="badge-lock">🔒 پارێزراو</span></td>'
-          + '<td><button class="del" data-ud="' + esc(r.email) + '">لابردن</button></td></tr>';
-      }).join('') + '</table></div>';
-
-    box.querySelectorAll('select[data-ue]').forEach(function(sel){
-      sel.onchange = async function(){
-        var em = sel.getAttribute('data-ue');
-        await sbClient.from('employees').update({ role: sel.value }).eq('email', em).eq('owner_id', me.ownerId);
-        lg('گۆڕینی ڕۆڵی کارمەند', em + ' → ' + sel.value);
-      };
-    });
-    box.querySelectorAll('button[data-ud]').forEach(function(btn){
-      btn.onclick = async function(){
-        var em = btn.getAttribute('data-ud');
-        await sbClient.from('employees').delete().eq('email', em).eq('owner_id', me.ownerId);
-        lg('لابردنی کارمەند', em);
-        refreshList();
-      };
-    });
-  }
-
-  document.getElementById('rcf').onsubmit = async function(e){
-    e.preventDefault();
-    D.returnCodeHash = await hashPin(e.target.rcode.value);
-    lg('گۆڕینی کۆدی گەڕانەوەی POS', 'پارێزراو');
-    await save();
-    e.target.reset();
-    document.getElementById('rc-status').textContent = '🔒 کۆدی گەڕانەوە نوێ کرایەوە و پارێزراوە.';
-  };
-
-  document.getElementById('uf').onsubmit = async function(e){
-    e.preventDefault();
-    if (!sbClient) return;
-    var em = e.target.email.value.trim().toLowerCase();
-    var nm = e.target.name.value.trim();
-    var rl = e.target.role.value;
-    var res = await sbClient.from('employees').upsert({
-      email: em,
-      owner_id: me.ownerId,
-      full_name: nm,
-      role: rl
-    }, { onConflict: 'email' });
-    if (res && res.error) {
-      document.getElementById('u-list').innerHTML = '<div class="err">' + esc(res.error.message) + '</div>';
-      return;
-    }
-    showSbMsg('کارمەندەکە لە Supabase پاشەکەوت کرا', false);
-    lg('زیادکردنی کارمەند', nm + ' (' + rl + ')');
-    e.target.reset();
-    refreshList();
-  };
-
-  refreshList();
-
-  var cWrap = document.createElement('div');
-  cWrap.style.marginTop = '26px';
-  a.appendChild(cWrap);
-
-  function renderCashiersAdmin() {
-    if (!D.cashiers) D.cashiers = [];
-    var ch = '<h2>ئەژمارەکانی کاشێر (ناو و پاسۆرد بۆ POS)</h2>'
-      + '<form class="f" id="cf">'
-      + '<input name="cname" placeholder="ناوی کاشێر (بۆ نموونە: ئارام)" required>'
-      + '<input name="cpin" type="password" placeholder="وشەی نهێنی کاشێر" required>'
-      + '<button class="btn">زیادکردنی کاشێر</button>'
-      + '</form>';
-    if (!D.cashiers.length) {
-      ch += '<div class="card empty">هێشتا هیچ ئەژمارێکی کاشێر زیاد نەکراوە.</div>';
-    } else {
-      ch += '<div class="tw"><table><tr><th>ناوی کاشێر</th><th>فرۆشتنی ٢٤ کاتژمێر</th><th>کۆتا داخستن</th><th>وشەی نهێنی</th><th></th></tr>'
-        + D.cashiers.map(function(c, i){
-          var st = cashier24hStats(c.name);
-          var lc = c.lastClose ? (esc(c.lastClose.time) + ' · ' + fmt(c.lastClose.total)) : '-';
-          return '<tr><td><b>' + esc(c.name) + '</b></td><td>' + fmt(st.total) + ' (' + st.count + ')</td><td>' + lc + '</td><td><span class="badge-lock">🔒 پارێزراو</span></td><td><button class="del" data-cdel="'+i+'">سڕینەوە</button></td></tr>';
-        }).join('') + '</table></div>';
-    }
-    cWrap.innerHTML = ch;
-    document.getElementById('cf').onsubmit = async function(e){
-      e.preventDefault();
-      var nm = e.target.cname.value.trim();
-      var pn = e.target.cpin.value;
-      if (!nm || !pn) return;
-      var h = await hashPin(pn);
-      D.cashiers.push({ name: nm, hash: h, lastClose: null });
-      lg('زیادکردنی ئەژماری کاشێر', nm);
-      save();
-      renderCashiersAdmin();
-    };
-    cWrap.querySelectorAll('button[data-cdel]').forEach(function(b){
-      b.onclick = function(){
-        var idx = +b.getAttribute('data-cdel');
-        lg('سڕینەوەی ئەژماری کاشێر', D.cashiers[idx].name);
-        D.cashiers.splice(idx, 1);
-        save();
-        renderCashiersAdmin();
-      };
-    });
-  }
-  renderCashiersAdmin();
-}
-
-function rolesV() {
-  var a = document.getElementById('app');
-  var h = '<h2>'+esc(L('roles'))+'</h2><form class="f" id="rf"><input name="n" placeholder="ناوی ڕۆڵی نوێ" required><button class="btn">زیادکردن</button></form>';
-  D.roles.forEach(function(r, i){
-    var ad = r.n === 'admin';
-    h += '<div class="card" style="margin-bottom:12px"><b>'+esc(r.n)+'</b><div class="chk">'+ALL.map(function(k){
-      return '<label><input type="checkbox" data-r="'+i+'" data-k="'+k+'"'+(ad||r.a.indexOf(k)>-1?' checked':'')+(ad?' disabled':'')+'> '+esc(L(k))+'</label>';
-    }).join('')+'</div></div>';
-  });
-  a.innerHTML = h;
-  document.getElementById('rf').onsubmit = function(e){
-    e.preventDefault(); var n = e.target.n.value.trim();
-    if (n && !D.roles.some(function(x){return x.n===n})) { D.roles.push({n:n,a:[]}); save(); draw(); }
-  };
-  a.onchange = function(e){
-    var t = e.target;
-    if (t.type === 'checkbox') {
-      var r = D.roles[+t.getAttribute('data-r')], k = t.getAttribute('data-k'), j = r.a.indexOf(k);
-      if (t.checked && j < 0) r.a.push(k);
-      if (!t.checked && j > -1) r.a.splice(j, 1);
-      save();
-    }
-  };
-}
-
-function logV() {
-  var a = document.getElementById('app');
-  var r = D.log.slice().reverse().slice(0, 200);
-  a.innerHTML = '<h2>'+esc(L('log'))+'</h2>'+(r.length ? '<div class="tw"><table><tr><th>کات</th><th>بەکارهێنەر</th><th>کردار</th><th>وردەکاری</th></tr>'+r.map(function(x){return'<tr><td>'+esc(x.t)+'</td><td><b>'+esc(x.u)+'</b></td><td>'+esc(x.a)+'</td><td>'+esc(x.d)+'</td></tr>'}).join('')+'</table></div>' : '<div class="card empty">تۆمار نییە</div>');
-}
-
-function setV() {
-  var a = document.getElementById('app');
-  a.innerHTML = '<h2>'+esc(L('settings'))+'</h2><div class="card" style="display:grid;gap:12px">'
-    +'<small>دۆخی بینین</small><div>'+themeBarHTML()+'</div>'
-    +'<small>ڕەنگەکانی هەموو بەشەکان (خۆت بیگۆڕە)</small>'
-    +'<div class="row" style="flex-wrap:wrap">'
-    +'<label>ڕەنگی سەرەکی <input type="color" id="c-pri" value="'+(D.cfg.pri||'#1F7A5C')+'"></label>'
-    +'<label>ڕەنگی دووەم <input type="color" id="c-sun" value="'+(D.cfg.sun||'#F3B232')+'"></label>'
-    +'<label>ڕەنگی پشتەوە <input type="color" id="c-bg" value="'+(D.cfg.bg||'#F4F3EE')+'"></label>'
-    +'<label>ڕەنگی کارتەکان <input type="color" id="c-sf" value="'+(D.cfg.sf||'#FFFFFF')+'"></label>'
-    +'<label>پشتەوەی چوونەژوورەوە <input type="color" id="c-side" value="'+(D.cfg.side||'#10241D')+'"></label>'
-    +'</div>'
-    +'<small>پێشبینی ڕاستەوخۆ (لە دەرەوە و بەشی کاشێر چۆن دەردەکەوێت)</small>'
-    +'<div class="prev-grid">'
-    +'<div class="prev-box" style="background:var(--side);display:grid;place-items:center;min-height:125px">'
-    +'<div style="background:var(--sf);color:var(--ink);border-radius:10px;padding:10px 14px;width:85%;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2)">'
-    +'<div style="font-weight:800;font-size:12px;color:var(--pri);margin-bottom:6px">چوونەژوورەوە · ROVER</div>'
-    +'<div style="background:var(--pri);color:var(--pri-ink);border-radius:6px;padding:4px;font-size:11px;font-weight:600">چوونەژوورەوە</div>'
-    +'</div></div>'
-    +'<div class="prev-box" style="background:var(--bg);color:var(--ink);display:grid;gap:8px;min-height:125px">'
-    +'<div style="font-weight:800;font-size:12px">فرۆشگا POS (کاشێر)</div>'
-    +'<div style="display:flex;gap:8px;align-items:center">'
-    +'<div style="background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;flex:1;font-size:11px">بەرهەم · <b style="color:var(--pri)">2,500</b></div>'
-    +'<div style="background:var(--sun);color:var(--sun-ink);border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800">پارەدان</div>'
-    +'</div></div></div>'
-    +'<button class="ghost" id="reset-colors" style="width:fit-content">گەڕاندنەوەی ڕەنگە سەرەتاییەکان</button>'
-    +'<small>ناوی سیستەم</small><input id="sn" value="'+esc(D.cfg.name)+'">'
-    +'<hr style="border:0;border-top:1px solid var(--ln);margin:4px 0">'
-    +'<b>دیزاینەری ئازادی وەسڵ (هەموو نووسین و هێڵ و شوێنەکان بە تەواوی لە دەستی خۆتدان)</b>'
-    +'<div class="f" style="margin-bottom:0">'
-    +'<select id="rc-width"><option value="76mm"'+(getRcCfg().width==='76mm'?' selected':'')+'>کاغەزی 80mm</option><option value="54mm"'+(getRcCfg().width==='54mm'?' selected':'')+'>کاغەزی 58mm</option></select>'
-    +'<select id="rc-size"><option value="11px"'+(getRcCfg().size==='11px'?' selected':'')+'>فۆنتی بچووک</option><option value="12px"'+(getRcCfg().size==='12px'?' selected':'')+'>فۆنتی مامناوەند</option><option value="14px"'+(getRcCfg().size==='14px'?' selected':'')+'>فۆنتی گەورە</option></select>'
-    +'<select id="rc-align"><option value="right"'+(getRcCfg().align==='right'?' selected':'')+'>ئاڕاستە: ڕاست</option><option value="center"'+(getRcCfg().align==='center'?' selected':'')+'>ئاڕاستە: ناوەڕاست</option><option value="left"'+(getRcCfg().align==='left'?' selected':'')+'>ئاڕاستە: چەپ</option></select>'
-    +'<label class="row" style="font-size:13px">لۆگۆی وەسڵ <input id="rc-logo" type="file" accept="image/*" style="height:auto;padding:6px"></label>'
-    +'</div>'
-    +'<div id="rc-tags" class="row" style="flex-wrap:wrap;gap:6px">'
-    +'<button type="button" class="ghost" data-ins="{لۆگۆ}">+ لۆگۆ</button>'
-    +'<button type="button" class="ghost" data-ins="{ژمارە}">+ ژمارەی وەسڵ</button>'
-    +'<button type="button" class="ghost" data-ins="{کات}">+ کات</button>'
-    +'<button type="button" class="ghost" data-ins="{کاشێر}">+ کاشێر</button>'
-    +'<button type="button" class="ghost" data-ins="{بابەتەکان}">+ خشتەی بابەتەکان</button>'
-    +'<button type="button" class="ghost" data-ins="{کۆی_گشتی}">+ کۆی گشتی</button>'
-    +'<button type="button" class="ghost" data-ins="---">+ هێڵی پچڕپچڕ</button>'
-    +'<button type="button" class="ghost" data-ins="===">+ هێڵی دووانە</button>'
-    +'<button type="button" class="ghost" data-ins="___">+ هێڵی تەواو</button>'
-    +'</div>'
-    +'<textarea id="rc-tpl" style="min-height:210px;font-size:13px;line-height:1.7">'+esc(getRcCfg().tpl)+'</textarea>'
-    +'<button type="button" class="ghost" id="rc-reset-tpl" style="width:fit-content">گەڕاندنەوەی شێوازی سەرەتایی وەسڵ</button>'
-    +'<div class="row" style="flex-wrap:wrap"><button type="button" class="ghost" id="rc-test-print">🖨️ تاقیکردنەوەی پرێنت</button>'+(getRcCfg().logo?'<button type="button" class="del" id="rc-del-logo">لابردنی لۆگۆ</button>':'')+'</div>'
-    +'<div id="rc-preview" style="background:rgba(0,0,0,.08);padding:12px;border-radius:12px;overflow:auto"></div>'
-    +'<small>ئەژماری ئێستا</small><p style="margin:0"><b>'+esc(me.email)+'</b> — <span class="badge-lock">وشەی نهێنی پارێزراوە لە Supabase</span></p>'
-    +'</div>';
-  document.getElementById('sn').oninput = function(e){ D.cfg.name = e.target.value; save(); };
-  ['pri','sun','bg','sf','side'].forEach(function(k){
-    document.getElementById('c-' + k).oninput = function(e){
-      D.cfg[k] = e.target.value;
-      applyCfg();
-      save();
-    };
-  });
-  document.getElementById('reset-colors').onclick = function(){
-    delete D.cfg.pri; delete D.cfg.sun; delete D.cfg.bg; delete D.cfg.sf; delete D.cfg.side;
-    applyCfg();
-    save();
-    setV();
-  };
-  var sampleSale = { id: 101, d: new Date().toLocaleString('en-GB'), u: me.name, items: [['قاوە', 2, 3000], ['چا', 1, 1000]], total: 7000 };
-  function updateRcPreview() {
-    document.getElementById('rc-preview').innerHTML = receiptHTML(sampleSale);
-  }
-  var tplEl = document.getElementById('rc-tpl');
-  tplEl.oninput = function(){
-    getRcCfg().tpl = tplEl.value;
-    save();
-    updateRcPreview();
-  };
-  document.getElementById('rc-tags').onclick = function(e){
-    var btn = e.target.closest('button[data-ins]');
-    if (!btn) return;
-    var tag = btn.getAttribute('data-ins');
-    var start = tplEl.selectionStart || 0, end = tplEl.selectionEnd || 0;
-    tplEl.value = tplEl.value.slice(0, start) + tag + tplEl.value.slice(end);
-    getRcCfg().tpl = tplEl.value;
-    save();
-    updateRcPreview();
-    tplEl.focus();
-  };
-  document.getElementById('rc-reset-tpl').onclick = function(){
-    getRcCfg().tpl = defaultRcTpl();
-    tplEl.value = getRcCfg().tpl;
-    save();
-    updateRcPreview();
-  };
-  updateRcPreview();
-  [['rc-width','width'],['rc-size','size'],['rc-align','align']].forEach(function(pair){
-    var el = document.getElementById(pair[0]);
-    el.onchange = function(){ getRcCfg()[pair[1]] = el.value; save(); updateRcPreview(); };
-  });
-  document.getElementById('rc-logo').onchange = function(e){
-    if (e.target.files && e.target.files[0]) {
-      readImg(e.target.files[0], function(img){
-        if (img) { getRcCfg().logo = img; save(); setV(); }
-      });
-    }
-  };
-  var dl = document.getElementById('rc-del-logo');
-  if (dl) dl.onclick = function(){ getRcCfg().logo = ''; save(); setV(); };
-  document.getElementById('rc-test-print').onclick = function(){ printReceipt(sampleSale); };
-}
-
-function mod(k) {
-  var m = C[k], a = document.getElementById('app'), h = '<h2>'+esc(L(k))+'</h2><form class="f" id="f">';
-  m.f.forEach(function(n, i){
-    h += '<input name="'+i+'" placeholder="'+n+'" '+(m.n.indexOf(i)>-1?'type="number" min="0" step="any"':'')+(k==='purchase'&&i===4?'':' required')+'>';
-  });
-  h += '<button class="btn">زیادکردن</button></form>';
-  if (!D[k].length) h += '<div class="card empty">هیچ تۆمارێک نییە.</div>';
-  else {
-    h += '<div class="tw"><table><tr>'+m.f.map(function(n){return'<th>'+n+'</th>'}).join('')+'<th>'+m.tl+'</th><th></th></tr>';
-    D[k].forEach(function(r, i){
-      h += '<tr>'+r.map(function(c, j){return'<td>'+(m.n.indexOf(j)>-1?fmt(c):esc(c))+'</td>'}).join('')+'<td><b>'+fmt(m.tot(r))+'</b></td><td><button class="del" data-i="'+i+'">سڕینەوە</button></td></tr>';
-    });
-    h += '</table></div><div class="foot">'+m.tl+': '+fmt(sum(k))+'</div>';
-  }
-  a.innerHTML = h;
-  document.getElementById('f').onsubmit = function(e){
-    e.preventDefault();
-    var r = m.f.map(function(n, i){ var v = e.target.elements[i].value.trim(); return m.n.indexOf(i)>-1 ? Number(v||0) : v; });
-    if (k === 'purchase') {
-      var p = D.products.filter(function(x){return x[0]===r[1]})[0];
-      if (p) { p[1] += r[2]; if (r[4]>0) p[2] = r[4]; }
-      else D.products.push([r[1], r[2], r[4]||r[3]]);
-    }
-    D[k].push(r); lg('زیادکردن · '+L(k), r.join(' | ')); draw();
-  };
-  a.querySelectorAll('.del').forEach(function(b){
-    b.onclick = function(){ D[k].splice(+b.getAttribute('data-i'), 1); save(); draw(); };
-  });
-}
-
-// =========================================================
-// 6) دەستپێکردن و پشکنینی سێشن
-// =========================================================
-(async function init(){
-  if (sbClient) {
-    try {
-      var s = await sbClient.auth.getSession();
-      if (s.data && s.data.session && s.data.session.user) {
-        var u = s.data.session.user;
-        me = await resolveProfile(u);
-        await loadUserData();
-        applyCfg();
-        var savedTab = '';
-        try {
-          savedTab = (location.hash || '').replace('#', '') || localStorage.getItem('rover-cur-tab') || 'home';
-        } catch (e) { savedTab = 'home'; }
-        var allowed = tabsFor();
-        if (savedTab && savedTab !== 'home' && (allowed.indexOf(savedTab) > -1 || (!isAdm() && ALL.indexOf(savedTab) > -1))) {
-          cur = savedTab;
-          shell();
-        } else {
-          home();
-        }
-        return;
-      }
-    } catch (e) {}
-  }
-  loginView();
-})();
-</script>
-</body>
-</html>
+</script></body></html>
