@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>نەخشەی هەولێر 3D</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <style>
 html,body,#map{margin:0;height:100%;font-family:system-ui,sans-serif}
 .p{position:fixed;z-index:2;background:#1b1d20;color:#fff;border-radius:18px;box-shadow:0 4px 18px #0006}
@@ -43,25 +44,56 @@ try{mine=JSON.parse(localStorage.getItem('mycams'))||[]}catch(e){}
 const allCams=()=>cams.concat(mine);
 function camData(){return {type:'FeatureCollection',features:allCams().map(x=>({type:'Feature',properties:{v:x.v?String(x.v):''},geometry:{type:'Point',coordinates:x.c}}))}}
 function saveMine(){try{localStorage.setItem('mycams',JSON.stringify(mine))}catch(e){}map.getSource('k').setData(camData())}
-// سەیارەی 3D: [x1,x2,y1,y2,base,top,color] بە بەراورد لەگەڵ درێژی
-const PARTS=[[-.27,-.19,.18,.36,0,.14,'#111418'],[.19,.27,.18,.36,0,.14,'#111418'],[-.27,-.19,-.36,-.18,0,.14,'#111418'],[.19,.27,-.36,-.18,0,.14,'#111418'],
- [-.23,.23,-.5,.5,.07,.22,'#f4f6fa'],[-.2,.2,-.3,.14,.22,.34,'#1c2a3f'],[-.18,.18,-.24,.05,.34,.37,'#f4f6fa'],
- [-.2,-.09,.49,.52,.13,.19,'#ffe9a0'],[.09,.2,.49,.52,.13,.19,'#ffe9a0'],[-.2,-.07,-.52,-.49,.13,.2,'#e5332a'],[.07,.2,-.52,-.49,.13,.2,'#e5332a']];
-function carData(){
- const f=[];
- if(nav&&by==='car'){
-  const lat=me[1]*Math.PI/180,L=80*78271.5*Math.cos(lat)/2**(map?map.getZoom():18),a=hd*Math.PI/180;
-  const pt=(x,y)=>[me[0]+(x*Math.cos(a)+y*Math.sin(a))*L/(111320*Math.cos(lat)),me[1]+(y*Math.cos(a)-x*Math.sin(a))*L/110540];
-  for(const [x1,x2,y1,y2,b,t,c] of PARTS)f.push({type:'Feature',properties:{b:b*L,t:t*L,c},geometry:{type:'Polygon',coordinates:[[pt(x1,y1),pt(x2,y1),pt(x2,y2),pt(x1,y2),pt(x1,y1)]]}});
- }
- return {type:'FeatureCollection',features:f};
+// سەیارەی 3D (three.js)
+function shell(draw,width,bevel,taper,mat){
+ const sh=new THREE.Shape();draw(sh);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:width,bevelThickness:bevel,bevelSize:bevel*.6,bevelSegments:5,curveSegments:24});
+ const a=g.attributes.position;
+ for(let i=0;i<a.count;i++){const u=a.getX(i),v=a.getY(i),d=a.getZ(i)-width/2;a.setXYZ(i,d*taper(u,v),u,v)}
+ g.computeVertexNormals();return new THREE.Mesh(g,mat);
 }
-function drawCar(){map.getSource('car')?.setData(carData())}
+function buildCar(){
+ const M=(c,r,m=.1,o=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide,transparent:o<1,opacity:o});
+ const white=M(0xf2f4f7,.35,.15),glass=M(0x1b2430,.08,.6),black=M(0x111317,.7),silver=M(0xc9ced6,.3,.7),red=M(0xd32f2f,.4);
+ const car=new THREE.Group(),nose=u=>1-Math.pow(Math.max(0,Math.abs(u)-.25)/.25,2)*.3;
+ const add=(mesh,x,y,z)=>{mesh.position.set(x,y,z);car.add(mesh);return mesh};
+ car.add(shell(h=>{h.moveTo(-.46,.06);h.quadraticCurveTo(-.51,.1,-.49,.19);h.quadraticCurveTo(-.45,.245,-.3,.235);h.lineTo(.18,.22);h.quadraticCurveTo(.46,.19,.49,.12);h.quadraticCurveTo(.5,.06,.44,.055);h.closePath()},.32,.045,nose,white));
+ const roof=(u,v)=>1-Math.max(0,v-.22)*1.9;
+ car.add(shell(h=>{h.moveTo(-.38,.22);h.quadraticCurveTo(-.2,.355,-.03,.36);h.quadraticCurveTo(.09,.36,.25,.22);h.closePath()},.31,.02,roof,glass));
+ car.add(shell(h=>{h.moveTo(-.24,.322);h.quadraticCurveTo(-.05,.39,.09,.335);h.quadraticCurveTo(-.05,.362,-.24,.322)},.27,.014,roof,white));
+ const ball=new THREE.SphereGeometry(1,20,14),cyl=(r,h)=>{const g=new THREE.CylinderGeometry(r,r,h,32);g.rotateZ(Math.PI/2);return g};
+ for(const x of [-1,1]){
+  for(const y of [-.3,.31]){add(new THREE.Mesh(cyl(.085,.07),black),x*.18,y,.085);add(new THREE.Mesh(cyl(.056,.074),silver),x*.182,y,.085)}
+  add(new THREE.Mesh(ball,white),x*.222,.14,.245).scale.set(.038,.024,.017);
+  add(new THREE.Mesh(ball,glass),x*.11,.466,.155).scale.set(.042,.038,.012);
+  add(new THREE.Mesh(ball,red),x*.12,-.49,.185).scale.set(.05,.014,.016);
+ }
+ const sh=add(new THREE.Mesh(new THREE.CircleGeometry(1,48),M(0x000000,1,0,.22)),.02,-.01,.003);sh.scale.set(.29,.57,1);
+ return car;
+}
+const carLayer={id:'car3d',type:'custom',renderingMode:'3d',
+ onAdd(mp,gl){
+  this.camera=new THREE.Camera();this.scene=new THREE.Scene();this.scene.add(buildCar());
+  this.scene.add(new THREE.HemisphereLight(0xffffff,0x8892a6,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-1,-1,2);this.scene.add(sun);
+  this.renderer=new THREE.WebGLRenderer({canvas:mp.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
+ },
+ render(gl,matrix){
+  if(!nav||by!=='car')return;
+  const c=maplibregl.MercatorCoordinate.fromLngLat(me,0),metres=95*78271.5*Math.cos(me[1]*Math.PI/180)/2**map.getZoom(),k=metres*c.meterInMercatorCoordinateUnits();
+  const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(k,-k,k)).multiply(new THREE.Matrix4().makeRotationZ(-hd*Math.PI/180));
+  this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
+  this.renderer.resetState();this.renderer.clearDepth();this.renderer.render(this.scene,this.camera);
+ }};
+function drawCar(){
+ if(nav&&by==='car'&&window.THREE&&!map.getLayer('car3d'))try{map.addLayer(carLayer)}catch(e){}
+ map.triggerRepaint();
+}
 function setNav(v){
  if(v===nav)return;nav=v;
  if(v){back=mode;if(mode===0)mode=1}else mode=back;
  $('theme').textContent=['تاریک','ڕووناک','مانگی'][mode];
- arrow.getElement().style.display=v&&by==='car'?'none':'';map.setStyle(style());drawCar();
+ arrow.getElement().style.display=v&&by==='car'&&window.THREE?'none':'';map.setStyle(style());drawCar();
 }
 function style(){
  const sat=mode===2,c=mode!==1?{bg:'#303b56',green:'#2f5148',water:'#1f5075',road:'#7f8fb4',main:'#a8b9e0',b:'#54474d',t:'#dfe4f0',h:'#1c2233'}
@@ -97,15 +129,13 @@ function style(){
  if(nav){const at=st.layers.findIndex(l=>l.id==='main'),opt={filter:['match',['get','class'],['motorway','trunk','primary','secondary'],true,false]};
   if(at>=0){st.layers.splice(at,0,L('edge','line','transportation',{'line-color':'#ffffff','line-width':w(3.5,36)},opt));
    st.layers.splice(at+2,0,L('lane','line','transportation',{'line-color':'#ffffff','line-width':1.5,'line-dasharray':[8,8]},{...opt,minzoom:15}))}}
- st.sources.car={type:'geojson',data:carData()};
- st.layers.push({id:'car',type:'fill-extrusion',source:'car',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','t']}});
  return st;
 }
 const map=new maplibregl.Map({container:'map',style:style(),center:me,zoom:15.6,pitch:62,bearing:-15,maxPitch:75,antialias:true});
 map.once('styledata',()=>$('warn').hidden=true);
 const el=document.createElement('div');el.className='me';
 el.innerHTML='<svg viewBox="0 0 46 46"><path d="M23 4L40 39 23 31 6 39Z" fill="#2a8bf2" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>';
-map.on('zoom',()=>{if(nav)drawCar()});
+map.on('styledata',()=>{if(nav)drawCar()});
 const arrow=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(me).addTo(map);
 const m=(a,b)=>new maplibregl.LngLat(...a).distanceTo(new maplibregl.LngLat(...b));
 const km=d=>d<1000?Math.round(d)+' م':(d/1000).toFixed(1)+' کم';
